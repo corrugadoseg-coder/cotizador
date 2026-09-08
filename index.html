@@ -1,0 +1,1587 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotizador de cajas — EG Corrugados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --graphite:#22262B;
+  --slate:#5A636D;
+  --paper:#FAFAF8;
+  --panel:#FFFFFF;
+  --rule:#DDE0DC;
+  --rule-strong:#B9BEB8;
+  --signal:#E5A400;
+  --signal-bg:#FDF4DC;
+  --teal:#0B5D5E;
+  --teal-bg:#E6EFEF;
+  --flag:#A8261B;
+  --flag-bg:#FBEBE9;
+  --ok:#2C6B3F;
+
+  --sans:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--graphite);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:2px solid var(--graphite);
+  background:var(--paper);
+  position:sticky;top:0;z-index:40;
+}
+.head-in{max-width:1240px;margin:0 auto;padding:14px 20px 0;
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px}
+.brand{margin-right:auto}
+.brand h1{
+  font-size:19px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  margin:0;line-height:1;
+}
+.brand p{margin:5px 0 0;font-family:var(--mono);font-size:11px;color:var(--slate);letter-spacing:.04em}
+nav{display:flex;gap:0;margin-bottom:-2px}
+nav button{
+  font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--slate);
+  background:none;border:none;border-bottom:3px solid transparent;
+  padding:11px 16px;cursor:pointer;
+}
+nav button:hover{color:var(--graphite)}
+nav button[aria-selected="true"]{color:var(--graphite);border-bottom-color:var(--signal)}
+nav button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;align-items:start;margin-top:22px}
+@media(max-width:940px){.cols{grid-template-columns:1fr}}
+.sticky{position:sticky;top:78px}
+@media(max-width:940px){.sticky{position:static}}
+
+/* ---------- blocks ---------- */
+section.block{
+  background:var(--panel);border:1px solid var(--rule);margin-bottom:14px;
+}
+.block > h2{
+  margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  padding:10px 14px;border-bottom:1px solid var(--rule);
+  display:flex;align-items:center;gap:10px;
+}
+.block > h2 .idx{
+  font-family:var(--mono);font-size:10px;color:var(--panel);background:var(--graphite);
+  padding:2px 6px;letter-spacing:.06em;font-weight:600;
+}
+.body{padding:14px}
+
+/* ---------- fields ---------- */
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:600px){.g3,.g4{grid-template-columns:1fr 1fr}}
+label.f{display:block}
+label.f > span{
+  display:block;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--slate);margin-bottom:4px;
+}
+input,select{
+  width:100%;font-family:var(--mono);font-size:14px;color:var(--graphite);
+  background:var(--paper);border:1px solid var(--rule-strong);border-radius:0;
+  padding:7px 9px;
+}
+input:focus,select:focus{outline:2px solid var(--teal);outline-offset:-1px;background:#fff}
+input[type=number]{text-align:right}
+select{font-family:var(--sans);font-size:13px}
+.hint{font-family:var(--mono);font-size:10.5px;color:var(--slate);margin-top:4px}
+.unit{font-family:var(--mono);font-size:10px;color:var(--slate)}
+
+/* ---------- unconfirmed marker ---------- */
+.unconf input, .unconf select{background:var(--signal-bg);border-color:var(--signal)}
+.tag-unconf{
+  display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.06em;
+  background:var(--signal);color:var(--graphite);padding:1px 5px;margin-left:6px;font-weight:600;
+  text-transform:uppercase;
+}
+
+/* ---------- quantities ---------- */
+.qrow{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+.qrow input{max-width:150px}
+.qrow .qlab{font-family:var(--mono);font-size:11px;color:var(--slate);width:26px}
+.btn{
+  font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  border:1px solid var(--graphite);background:var(--panel);color:var(--graphite);
+  padding:6px 12px;cursor:pointer;
+}
+.btn:hover{background:var(--graphite);color:var(--panel)}
+.btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn.small{padding:4px 8px;font-size:10px}
+.btn.ghost{border-color:var(--rule-strong);color:var(--slate)}
+.btn.ghost:hover{background:var(--rule);color:var(--graphite)}
+.btn.solid{background:var(--graphite);color:var(--panel)}
+.btn.solid:hover{background:var(--teal);border-color:var(--teal)}
+
+/* ---------- labor table ---------- */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+th{
+  font-family:var(--sans);font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--slate);text-align:right;padding:5px 6px;border-bottom:1px solid var(--rule-strong);
+}
+th:first-child{text-align:left}
+td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+td:first-child{text-align:left;font-family:var(--sans);font-size:12px}
+td input{padding:4px 6px;font-size:12px;max-width:76px;margin-left:auto}
+tr.tot td{border-top:2px solid var(--graphite);border-bottom:none;font-weight:600;padding-top:6px}
+
+/* ---------- diagram ---------- */
+.diagram{background:var(--panel);border:1px solid var(--rule);padding:10px 12px 4px;margin-bottom:14px}
+.diagram svg{width:100%;height:auto;display:block}
+.dim-line{stroke:var(--teal);stroke-width:1}
+.dim-txt{font-family:var(--mono);font-size:10px;fill:var(--teal)}
+.panel-fill{fill:#F3F5F2}
+.panel-alt{fill:#E9EDE8}
+.crease{stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:4 3}
+.outline{fill:none;stroke:var(--graphite);stroke-width:1.6}
+.plabel{font-family:var(--mono);font-size:9px;fill:var(--slate)}
+
+/* ---------- results ---------- */
+.res-head{
+  background:var(--graphite);color:var(--paper);padding:11px 14px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+}
+.res-head h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.res-head .sub{font-family:var(--mono);font-size:10.5px;opacity:.72}
+
+.alerts{padding:0}
+.alert{display:flex;gap:9px;padding:9px 14px;border-bottom:1px solid var(--rule);font-size:12.5px;align-items:flex-start}
+.alert .mk{font-family:var(--mono);font-weight:600;font-size:11px;flex:none;padding-top:1px}
+.alert.stop{background:var(--flag-bg)}
+.alert.stop .mk{color:var(--flag)}
+.alert.warn{background:var(--signal-bg)}
+.alert.warn .mk{color:#8A6400}
+.alert.info{background:var(--teal-bg)}
+.alert.info .mk{color:var(--teal)}
+
+.scroll-x{overflow-x:auto}
+table.res{font-size:12px}
+table.res td:first-child,table.res th:first-child{position:sticky;left:0;background:var(--panel)}
+table.res tr.sec td{
+  font-family:var(--sans);font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--slate);padding-top:11px;border-bottom:1px solid var(--rule-strong);
+}
+table.res tr.strong td{font-weight:600}
+table.res tr.price td{background:var(--teal-bg);color:var(--teal);font-weight:600}
+table.res tr.price td:first-child{background:var(--teal-bg)}
+table.res tr.pick td{background:var(--teal);color:#fff}
+table.res tr.pick td:first-child{background:var(--teal);color:#fff}
+.mgn{font-family:var(--mono);font-size:11px;color:var(--slate)}
+
+.empty{padding:34px 16px;text-align:center;color:var(--slate);font-size:13px}
+.empty b{display:block;font-family:var(--sans);color:var(--graphite);font-size:14px;margin-bottom:5px}
+
+/* ---------- params ---------- */
+.mat-row{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.mat-row{grid-template-columns:1fr 1fr}}
+.tipo-card{border:1px solid var(--rule);background:var(--panel);padding:14px;margin-bottom:12px}
+.tipo-card h3{margin:0 0 3px;font-size:14px;font-weight:700}
+.tipo-card .formula{
+  font-family:var(--mono);font-size:11.5px;background:var(--paper);border-left:3px solid var(--teal);
+  padding:8px 10px;margin:9px 0;white-space:pre-wrap;line-height:1.7;
+}
+.note{font-size:12.5px;color:var(--slate);margin:8px 0 0}
+.note code{font-family:var(--mono);font-size:11.5px;background:var(--paper);padding:1px 4px}
+
+.copybar{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--graphite);color:var(--paper);padding:10px 18px;font-size:12.5px;
+  font-family:var(--mono);z-index:90;transition:transform .22s ease;
+}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+[hidden]{display:none !important}
+</style>
+
+<header>
+  <div class="head-in">
+    <div class="brand">
+      <h1>Cotizador de cajas</h1>
+      <p>EG Corrugados · <span id="estadoSheet">guardando en esta máquina</span></p>
+    </div>
+    <label class="f" style="margin-bottom:8px"><span>Quién cotiza</span>
+      <input type="text" id="usuario" style="width:130px;padding:4px 7px;font-size:12px" placeholder="tu nombre"></label>
+    <nav role="tablist">
+      <button role="tab" data-tab="cotizar" aria-selected="true">Cotizar</button>
+      <button role="tab" data-tab="parametros" aria-selected="false">Parámetros</button>
+      <button role="tab" data-tab="tipos" aria-selected="false">Tipos de caja</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ COTIZAR ============ -->
+<div id="tab-cotizar">
+<div class="cols">
+
+  <!-- ---- inputs ---- -->
+  <div>
+    <section class="block">
+      <h2><span class="idx">01</span> La caja</h2>
+      <div class="body">
+        <div class="grid g2" style="margin-bottom:12px">
+          <label class="f"><span>Tipo de caja</span><select id="tipo"></select></label>
+          <label class="f"><span>Material</span><select id="material"></select></label>
+        </div>
+        <div class="grid g3">
+          <label class="f"><span>Largo <i class="unit">cm</i></span><input type="number" id="dimL" step="0.1" min="0" value="27"></label>
+          <label class="f"><span>Ancho <i class="unit">cm</i></span><input type="number" id="dimA" step="0.1" min="0" value="18"></label>
+          <label class="f"><span>Alto <i class="unit">cm</i></span><input type="number" id="dimH" step="0.1" min="0" value="17"></label>
+        </div>
+        <div class="hint" id="supHint"></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="idx">02</span> Cantidades a cotizar</h2>
+      <div class="body">
+        <div id="qlist"></div>
+        <button class="btn small ghost" id="addQ" type="button">+ Agregar cantidad</button>
+        <div class="hint">Cotizá varias cantidades juntas para ver cómo baja el unitario.</div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="idx">03</span> Mano de obra</h2>
+      <div class="body">
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th>Operación</th><th>Seg. x caja</th><th>Operarios</th><th>Pasadas</th></tr></thead>
+          <tbody id="opsBody"></tbody>
+        </table>
+        </div>
+        <div class="hint" id="pegHint"></div>
+        <div class="hint">Las puestas se cobran por hora completa, no por caja. Poné 0 operarios en las operaciones que esta caja no lleva.</div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="idx">04</span> Impresión y extras</h2>
+      <div class="body">
+        <div class="grid g3" style="margin-bottom:6px">
+          <label class="f"><span>¿Va impresa?</span>
+            <select id="impresa"><option value="0">No</option><option value="1">Sí</option></select></label>
+          <label class="f"><span>Colores</span>
+            <select id="impColores"><option value="1">1 color</option><option value="2">2 colores</option></select></label>
+          <label class="f"><span>Tamaño de la impresión</span>
+            <select id="impGrande"><option value="1">Normal</option><option value="2">Grande (vale el doble)</option></select></label>
+        </div>
+        <div class="hint" id="impHint" style="margin-bottom:14px"></div>
+        <div class="grid g2" style="margin-bottom:12px">
+          <label class="f"><span>Troquel <i class="unit">$ total</i></span><input type="number" id="exTroquel" min="0" step="1" value="0"></label>
+          <label class="f"><span>Manijas / montado <i class="unit">$ total</i></span><input type="number" id="exManijas" min="0" step="1" value="0"></label>
+        </div>
+        <div class="grid g4">
+          <label class="f"><span>Grabado ancho <i class="unit">cm</i></span><input type="number" id="grAncho" min="0" step="0.1" value="0"></label>
+          <label class="f"><span>Grabado alto <i class="unit">cm</i></span><input type="number" id="grAlto" min="0" step="0.1" value="0"></label>
+          <label class="f"><span>Colores</span><input type="number" id="grColores" min="0" step="1" value="0"></label>
+          <label class="f"><span>Grabado <i class="unit">$ calculado</i></span><input type="text" id="grTotal" readonly tabindex="-1"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="idx">05</span> Flete <span class="tag-unconf">a confirmar</span></h2>
+      <div class="body">
+        <label class="f" style="margin-bottom:12px"><span>Cómo se calcula</span>
+          <select id="fleteModo">
+            <option value="camioneta">Por viajes de camioneta</option>
+            <option value="manual">Monto fijo que cargo a mano</option>
+          </select>
+        </label>
+
+        <div id="fleteManual" hidden>
+          <label class="f unconf"><span>Flete <i class="unit">$ total del pedido</i></span><input type="number" id="fleteMonto" min="0" step="1" value="0"></label>
+          <div class="hint" id="palletHint"></div>
+        </div>
+
+        <div id="fletePallet">
+          <div class="grid g3" style="margin-bottom:12px">
+            <label class="f"><span>Alto de la caja <i class="unit">cm</i></span><input type="number" id="palAltoCaja" min="0" step="0.1" value="1"></label>
+            <label class="f"><span>Cajas por piso</span><input type="number" id="palPorPiso" min="0" step="1" value="9"></label>
+            <label class="f"><span>Alto del pallet <i class="unit">cm</i></span><input type="number" id="palAltoPallet" min="0" step="1" value="160"></label>
+          </div>
+          <div class="hint" id="plegHint" style="margin:-4px 0 12px"></div>
+          <div class="grid g3" style="margin-bottom:10px">
+            <label class="f"><span>Destino</span>
+              <select id="fleteZona"><option value="GBA">GBA — por km</option><option value="CABA">CABA — por hora</option></select></label>
+            <label class="f" id="wrapKm"><span>Distancia <i class="unit">km</i></span><input type="number" id="fleteKm" min="0" step="1" value="20"></label>
+            <label class="f" id="wrapHs" hidden><span>Horas de servicio</span><input type="number" id="fleteHoras" min="0" step="0.5" value="2"></label>
+            <label class="f" id="wrapBajada" hidden><span>Bajada</span>
+              <select id="fleteBajada"><option value="0">Normal</option><option value="1">Complicada (+1 hora)</option></select></label>
+            <label class="f"><span>Camioneta</span>
+              <select id="fleteVehiculo"><option value="">La más conveniente</option></select></label>
+          </div>
+          <div class="grid g2" style="margin-bottom:10px">
+            <label class="f"><span>Destino guardado</span>
+              <select id="destSel"><option value="">— elegir —</option></select></label>
+            <label class="f"><span>Dirección de entrega</span>
+              <input type="text" id="destDir" placeholder="Calle 1234, Localidad"></label>
+          </div>
+          <div style="margin-bottom:12px" id="mapsWrap"></div>
+          <div style="margin-bottom:12px">
+            <button class="btn small ghost" id="destGuardar" type="button">Guardar este destino</button>
+          </div>
+          <div id="fleteDetalle"></div>
+          <div class="hint" id="palletCalcHint"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="idx">06</span> Mínimos y recargos del proveedor</h2>
+      <div class="body">
+        <div id="recargoInfo"></div>
+        <div class="hint">Sale solo de los m² del pedido y de las reglas del material. Se editan en Parámetros.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---- results ---- -->
+  <div class="sticky">
+    <div class="diagram">
+      <svg id="blank" viewBox="0 0 560 300" role="img" aria-label="Desarrollo de la plancha"></svg>
+    </div>
+
+    <section class="block" style="margin-bottom:0">
+      <div class="res-head">
+        <h2>Presupuesto</h2>
+        <span class="sub" id="resSub"></span>
+      </div>
+      <div class="alerts" id="alerts"></div>
+      <div id="resBody"></div>
+      <div class="copybar" id="copybar" hidden>
+        <button class="btn solid" id="copyBtn" type="button">Copiar para mandar</button>
+        <button class="btn ghost" id="copyDet" type="button">Copiar desglose completo</button>
+        <button class="btn ghost" id="guardarCot" type="button" hidden>Guardar en el historial</button>
+      </div>
+    </section>
+  </div>
+
+</div>
+</div>
+
+<!-- ============ PARAMETROS ============ -->
+<div id="tab-parametros" hidden>
+  <div class="cols">
+    <div>
+      <section class="block">
+        <h2><span class="idx">01</span> Valor hora y grabado</h2>
+        <div class="body grid g2">
+          <label class="f"><span>Valor hora <i class="unit">$</i></span><input type="number" id="pValorHora" min="0" step="100" value="9000"></label>
+          <label class="f"><span>Grabado <i class="unit">$ por cm²</i></span><input type="number" id="pGrabadoCm2" min="0" step="1" value="120"></label>
+          <label class="f"><span>Impresión <i class="unit">$ por color por caja</i></span><input type="number" id="pImpColor" min="0" step="1" value="25"></label>
+          <label class="f"><span>Margen bruto mínimo <i class="unit">$</i></span><input type="number" id="pBrutoMin" min="0" step="10000" value="300000"></label>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2><span class="idx">02</span> Materiales</h2>
+        <div class="body">
+          <div id="matList"></div>
+          <button class="btn small ghost" id="addMat" type="button">+ Agregar material</button>
+          <div class="hint">El precio es por metro cuadrado de plancha.</div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2><span class="idx">03</span> Camionetas</h2>
+        <div class="body">
+          <div class="hint" style="margin:0 0 10px">Medidas interiores de la caja de cada camioneta. Un pallet más alto que la camioneta la descarta sola.</div>
+          <div class="grid g2" style="margin-bottom:12px">
+            <label class="f"><span>Destino habitual</span>
+              <select id="pZona"><option value="GBA">GBA — por km</option><option value="CABA">CABA — por hora</option></select></label>
+            <label class="f"><span>Base del pallet <i class="unit">cm de madera</i></span>
+              <input type="number" id="pBase" min="0" step="1" value="15"></label>
+            <label class="f"><span>Ocupación máxima de la camioneta <i class="unit">%</i></span>
+              <input type="number" id="pOcupacion" min="10" max="100" step="5" value="85"></label>
+            <label class="f"><span>Voladizo tolerado <i class="unit">% sobre el pallet</i></span>
+              <input type="number" id="pVoladizo" min="0" max="100" step="1" value="20"></label>
+            <label class="f"><span>Pallet <i class="unit">cm</i></span>
+              <input type="text" id="pPallet" value="120 x 100"></label>
+            <label class="f"><span>Tarifa contratada</span>
+              <select id="pTarifa"><option>Standard</option><option>Plus</option><option>Premium</option></select></label>
+          </div>
+          <div class="scroll-x"><table><thead><tr><th>Camioneta</th><th>Largo</th><th>Ancho</th><th>Alto</th><th>Pallets</th><th>Por hora</th><th>Por km</th></tr></thead><tbody id="flotaBody"></tbody></table></div>
+          <div class="hint">Medidas interiores en cm. Tarifario GT Cargas de julio 2026: mínimo 2 hs en CABA, 20 km en GBA.</div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2><span class="idx">04</span> Destinos frecuentes</h2>
+        <div class="body">
+          <label class="f" style="margin-bottom:12px"><span>Dirección de la fábrica <i class="unit">para abrir el recorrido en Maps</i></span>
+            <input type="text" id="pOrigen" placeholder="Calle 1234, Localidad"></label>
+          <div id="destList"></div>
+          <div class="hint">Se guardan con el botón del bloque de flete, mientras cotizás.</div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2><span class="idx">05</span> Control de márgenes</h2>
+        <div class="body">
+          <label class="f" style="max-width:240px"><span>Margen mínimo aceptable <i class="unit">%</i></span><input type="number" id="pMargenMin" min="0" step="1" value="50"></label>
+          <div class="hint">Si un precio queda por debajo, el presupuesto lo marca antes de que salga.</div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2><span class="idx">06</span> Guardar</h2>
+        <div class="body">
+          <button class="btn solid" id="saveParams" type="button">Guardar parámetros</button>
+          <button class="btn ghost" id="resetParams" type="button">Volver a los valores del Excel</button>
+          <div class="hint" id="saveHint">Los parámetros quedan guardados en este dispositivo.</div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="block">
+        <h2><span class="idx">07</span> Márgenes sugeridos por tipo</h2>
+        <div class="body" id="margenList"></div>
+      </section>
+      <section class="block">
+        <h2><span class="idx">08</span> Tiempos de máquina por tipo</h2>
+        <div class="body">
+          <div class="hint" style="margin:0 0 10px">Segundos por caja de cada máquina, según el tipo. Se cargan solos al elegir el tipo en la cotización; ahí los podés pisar para un trabajo puntual.</div>
+          <div class="scroll-x"><table><thead><tr id="tiempoHead"></tr></thead><tbody id="tiempoBody"></tbody></table></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TIPOS ============ -->
+<div id="tab-tipos" hidden>
+  <div style="max-width:760px;margin-top:22px">
+    <p class="note" style="font-size:13.5px;margin-bottom:16px">
+      Estas son las fórmulas que salen de tu Excel, una por tipo. Para sumar un diseño nuevo hace falta esto y nada más:
+      cómo se calcula el largo y el ancho de la plancha a partir de largo, ancho y alto de la caja.
+    </p>
+    <div id="tiposList"></div>
+  </div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ====================================================================
+   CONEXIÓN CON LA PLANILLA
+   Pegá acá la dirección que te da Google al publicar el script, y la
+   misma clave que pusiste en Codigo.gs. Si lo dejás vacío, la app
+   funciona igual pero guarda solo en esta máquina.
+   ==================================================================== */
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwVY28Cp13qkc6pC97INiMAK_ztQtCbi1ICvK8Q6rwYO5tWaJqsdVp3so2dk-p45_3p/exec';
+const CLAVE_SHEET = 'gued1903';
+/* ==================================================================== */
+
+let sheetOk = false;
+
+/* =====================================================================
+   TIPOS DE CAJA
+   Para agregar un diseño nuevo: copiar un bloque y cambiar plancha().
+   plancha(L,A,H) recibe metros y devuelve el largo y ancho de la
+   plancha desarrollada, en metros. paneles() es solo para el dibujo.
+   ===================================================================== */
+const TIPOS = {
+  menor: {
+    nombre:'Aletas simples — menor',
+    material:'Liner 60',
+    solapa:0.04,
+    planchas:1,
+    margenes:[65,60,55],
+    limite:{tipo:'menor', mm:2100},
+    llevaTroquel:false,
+    plancha:(L,A,H)=>({largo:(L+A)*2+0.04, ancho:A+H}),
+    formulaTxt:'largo  = (Largo + Ancho) × 2 + 0,04 m   (solapa de pegado)\nancho  = Ancho + Alto              (aletas de Ancho/2 arriba y abajo)',
+    nota:'Es "menor" cuando Largo×2 + Ancho×2 queda por debajo de 2.100 mm. Sale de una sola plancha.',
+    tiempos:{corteTraz:2, corteMaq:4, pegado:10, conteo:30},
+    ops:{puestaTraz:0, corteTraz:0, puestaMaq:2, imp1:0, corte2do:3, pegado:0, conteo:0},
+    pasadas:{corte2do:1},
+    dibujo:'rsc'
+  },
+  mayor: {
+    nombre:'Aletas simples — mayor',
+    material:'DT 120 Liner',
+    solapa:0.04,
+    planchas:2,
+    margenes:[60,55,50],
+    limite:{tipo:'mayor', mm:2100},
+    llevaTroquel:false,
+    plancha:(L,A,H)=>({largo:(L+A)*2+0.04*2, ancho:A+H}),
+    formulaTxt:'largo  = (Largo + Ancho) × 2 + 0,04 × 2 m   (dos solapas)\nancho  = Ancho + Alto',
+    nota:'Es "mayor" cuando Largo×2 + Ancho×2 llega o pasa los 2.100 mm. Se arma con dos medias cajas, por eso el corte va a 2 pasadas.',
+    tiempos:{corteTraz:2, corteMaq:4, pegado:15, conteo:8},
+    ops:{puestaTraz:0, corteTraz:0, puestaMaq:2, imp1:0, corte2do:2, pegado:3, conteo:0},
+    pasadas:{corte2do:2},
+    dibujo:'rsc'
+  },
+  autoarmable: {
+    nombre:'Autoarmable doble pared lateral',
+    material:'Micro corrugado',
+    solapa:0.02,
+    planchas:1,
+    margenes:[80,75,70],
+    limite:null,
+    llevaTroquel:true,
+    plancha:(L,A,H)=>({largo:L+4*H+0.04, ancho:2*A+3*H+0.02}),
+    formulaTxt:'largo  = Largo + Alto × 4 + 0,04 m\n         (0,005 + Alto + 0,005 + Alto + Largo + Alto + 0,005 + Alto + 0,005 + 0,02)\nancho  = Ancho × 2 + Alto × 3 + 0,02 m',
+    nota:'Lleva troquel. En el Excel el troquelado venía escrito a mano (26.000 × 2); acá se carga en Extras.',
+    tiempos:{corteTraz:8, corteMaq:3.5, pegado:9, conteo:4},
+    ops:{puestaTraz:0, corteTraz:0, puestaMaq:0, imp1:0, corte2do:0, pegado:0, conteo:1},
+    pasadas:{corte2do:2},
+    dibujo:'grilla'
+  },
+  galeno: {
+    nombre:'Galeno americano',
+    material:'Micro corrugado',
+    solapa:0.02,
+    planchas:1,
+    margenes:[75,65,60],
+    limite:null,
+    llevaTroquel:true,
+    plancha:(L,A,H)=>({largo:2*L+2*A+0.04, ancho:0.015+A+H+A*0.7+0.02}),
+    formulaTxt:'largo  = Largo × 2 + Ancho × 2 + 0,04 m\nancho  = 0,015 + Ancho + Alto + Ancho × 0,7 + 0,02 m',
+    nota:'Lleva troquel. Ojo: en el Excel la fila rotulada 60% de margen multiplicaba por 1,56 y no por 1,60. Acá el rótulo y la cuenta coinciden.',
+    tiempos:{corteTraz:2, corteMaq:4, pegado:9, conteo:3},
+    ops:{puestaTraz:0, corteTraz:0, puestaMaq:0, imp1:0, corte2do:0, pegado:1, conteo:1},
+    pasadas:{corte2do:1},
+    dibujo:'grilla'
+  }
+};
+
+const OPS = [
+  {k:'puestaTraz', n:'Puesta trazadora',            maq:null,        puesta:true},
+  {k:'corteTraz',  n:'Corte trazadora',             maq:'corteTraz', puesta:false},
+  {k:'puestaMaq',  n:'Puesta máquina',              maq:null,        puesta:true},
+  {k:'imp1',       n:'Impresión 1er color',         maq:'corteMaq',  puesta:false},
+  {k:'corte2do',   n:'Corte e impresión 2do color', maq:'corteMaq',  puesta:false},
+  {k:'pegado',     n:'Pegado',                      maq:'pegado',    puesta:false},
+  {k:'conteo',     n:'Conteo y atado',              maq:'conteo',    puesta:false}
+];
+const MAQS = {corteTraz:'Corte trazadora', corteMaq:'Corte máquina', pegado:'Pegado', conteo:'Conteo y atado'};
+
+const DEFAULTS = {
+  valorHora:9000,
+  grabadoCm2:120,
+  margenMin:50,
+  impresionColor:25,
+  brutoMin:300000,
+  palletL:120,
+  palletA:100,
+  voladizo:20,
+  ocupacionMax:85,
+  basePallet:15,
+  origen:'',
+  destinos:[],
+  zona:'GBA',
+  tarifa:'Standard',
+  minHoras:2,
+  minKm:20,
+
+  /* Camionetas: medidas interiores en cm + tarifario GT Cargas julio 2026 */
+  flota:[
+    {n:'Mini 500 kg',      l:0,   a:0,   h:0,   pallets:1, kg:500,
+     tar:{Standard:{hs:21000,km:2100}, Plus:{hs:20000,km:2000}, Premium:{hs:19000,km:1900}}},
+    {n:'Chica (furgón corto)',     l:310, a:185, h:156, pallets:2, kg:900,
+     tar:{Standard:{hs:25000,km:2500}, Plus:{hs:24000,km:2400}, Premium:{hs:23000,km:2300}}},
+    {n:'Mediana (furgón mediano)', l:350, a:187, h:187, pallets:3, kg:1400,
+     tar:{Standard:{hs:27000,km:2700}, Plus:{hs:26000,km:2600}, Premium:{hs:25000,km:2500}}},
+    {n:'Grande (furgón largo)',    l:420, a:178, h:185, pallets:3, kg:1700,
+     tar:{Standard:{hs:29000,km:2900}, Plus:{hs:28000,km:2800}, Premium:{hs:27000,km:2700}}}
+  ],
+
+  /* Lista IDESA 10-06-2026. min = m2 minimos de produccion (abajo NO SE FABRICA) */
+  materiales:[
+    {n:'Liner 60',        p:587.552,  seg:3.5, fam:'Doble Faz',    min:600,  recD:600, recH:1000, recPct:12, incr:0,  anchoMax:1600, esp:3.8},
+    {n:'Liner 90',        p:624.032,  seg:3.5, fam:'Doble Faz',    min:600,  recD:600, recH:1000, recPct:12, incr:0,  anchoMax:0, esp:3.8},
+    {n:'Liner 110',       p:705.485,  seg:3.5, fam:'Doble Faz',    min:600,  recD:600, recH:1000, recPct:12, incr:0,  anchoMax:0, esp:3.8},
+    {n:'Blanco Liner',    p:813.878,  seg:3.5, fam:'Doble Faz',    min:600,  recD:600, recH:1000, recPct:12, incr:0,  anchoMax:0, esp:3.8, consultar:'material blanco: se cotiza por unidad'},
+    {n:'Kraft 140',       p:901.651,  seg:3.5, fam:'Doble Faz',    min:600,  recD:600, recH:1000, recPct:12, incr:0,  anchoMax:0, esp:3.8},
+    {n:'DT 120 Liner',    p:1143.913, seg:4.5, fam:'Doble Triple', min:0,    recD:0, recH:500, recPct:18, incr:0,  anchoMax:0, esp:6.8},
+    {n:'DT Blanco',       p:1271.281, seg:4.5, fam:'Doble Triple', min:0,    recD:0, recH:500, recPct:18, incr:0,  anchoMax:0, esp:6.8, consultar:'material blanco: se cotiza por unidad'},
+    {n:'DT 150 c/1 Puro', p:1389.282, seg:4.5, fam:'Doble Triple', min:0,    recD:0, recH:500, recPct:18, incr:0,  anchoMax:0, esp:6.8},
+    {n:'Onda B',          p:0,        seg:3.5, fam:'Onda B',       min:2500, recD:0, recH:0, recPct:0, incr:0,  anchoMax:0, esp:2.6, consultar:'no figura precio en la lista de junio'},
+    {n:'Micro corrugado', p:680,      seg:3.5, fam:'Micro',        min:5000, recD:0, recH:0, recPct:0, incr:10, anchoMax:0, esp:1.7, consultar:'precio viejo, no está en la lista de junio'}
+  ]
+};
+
+let P = JSON.parse(JSON.stringify(DEFAULTS));
+let cantidades = [2000, 3000];
+let opsState = {};
+let vehSel = {};
+let pisoManual = false;
+let altoManual = false;
+let tiemposState = {};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const money = n => '$' + Math.round(n).toLocaleString('es-AR');
+const money2 = n => '$' + n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m2 = n => n.toLocaleString('es-AR',{minimumFractionDigits:4,maximumFractionDigits:4});
+const int = n => Math.round(n).toLocaleString('es-AR');
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('on'), 2200);
+}
+
+/* La caja plegada: un lado es largo+ancho, el otro alto+ancho
+   (las dos aletas juntas suman un ancho). Medidas en cm. */
+function cajaPlegada(){
+  const L=num($('dimL').value), A=num($('dimA').value), H=num($('dimH').value);
+  return {a:L+A, b:A+H};
+}
+/* Alto de la caja plegada = dos espesores de carton, en cm */
+function altoPlegada(mat){ return (mat && mat.esp > 0) ? (2*mat.esp)/10 : 0; }
+
+/* Cuantas entran por piso, tolerando que sobresalgan del pallet */
+function pisoAuto(){
+  const p = cajaPlegada();
+  if (p.a <= 0 || p.b <= 0) return 0;
+  const L = P.palletL*(1+P.voladizo/100), A = P.palletA*(1+P.voladizo/100);
+  return Math.max(Math.floor(L/p.a)*Math.floor(A/p.b), Math.floor(A/p.a)*Math.floor(L/p.b));
+}
+
+/* Pegadora: 'mas grande de 6040' manda sobre la regla de ancho+alto.
+   Medidas en cm. Reproduce las tres planillas reales. */
+function pegadora(Lcm, Acm, Hcm){
+  if (Lcm <= 0 || Acm <= 0) return {pasa:false, motivo:'', sug:0};
+  const sug = (Lcm > 50 || Acm > 40 || Hcm > 35) ? 4 : 3;
+  if (Lcm > 60 || Acm > 40)
+    return {pasa:false, sug, motivo:'la caja es más grande que 60×40, así que no pasa por la pegadora'};
+  if (Acm + Hcm >= 35)
+    return {pasa:true, sug:0, motivo:'ancho + alto da ' + (Acm+Hcm).toLocaleString('es-AR',{maximumFractionDigits:1}) + ' cm: pasa por la pegadora'};
+  return {pasa:false, sug, motivo:'ancho + alto no llega a 35 cm: el pegado va manual'};
+}
+
+/* Reglas del proveedor para un material y unos m2 dados */
+function reglaMaterial(mat, m2){
+  if (!mat) return {pct:0, bloquea:false};
+  const r = {pct: mat.incr||0, bloquea:false, motivo:'', incr:mat.incr||0, rec:0};
+  if (m2 < mat.min){ r.bloquea = true; r.motivo = 'min'; }
+  if (mat.recPct > 0 && m2 >= mat.recD && m2 < mat.recH){ r.rec = mat.recPct; r.pct += mat.recPct; }
+  return r;
+}
+/* Cuantas unidades faltan para llegar al minimo de produccion */
+function faltanPara(m2, sup, cant, mat){
+  if (!mat || sup <= 0) return null;
+  if (m2 < mat.min){
+    const u = Math.ceil(mat.min/sup) - cant;
+    return u > 0 ? {tipo:'min', u, borde:mat.min} : null;
+  }
+  if (mat.recPct > 0 && m2 >= mat.recD && m2 < mat.recH){
+    const u = Math.ceil(mat.recH/sup) - cant;
+    return u > 0 ? {tipo:'rec', u, borde:mat.recH, pct:mat.recPct} : null;
+  }
+  return null;
+}
+
+/* Elige camioneta y cuenta viajes. El alto del pallet manda:
+   si no entra por altura, esa camioneta queda descartada.
+   CABA se cobra por hora (minimo 2), GBA por kilometro (minimo 20). */
+function costoViaje(v){
+  const t = v.tar[P.tarifa]; if (!t) return 0;
+  return P.zona === 'CABA'
+    ? Math.max(num($('fleteHoras').value), P.minHoras) * t.hs
+    : Math.max(num($('fleteKm').value),    P.minKm)    * t.km;
+}
+function elegirFlete(cant, altoCaja, porPiso, topePallet, forzadoCant){
+  if (cant <= 0 || altoCaja <= 0 || porPiso <= 0) return {ok:false, motivo:'sindatos'};
+
+  // cada camioneta admite un pallet distinto: hay que descontarle la madera
+  const mide = v => {
+    const utilCm = Math.min(topePallet, v.h - P.basePallet);
+    if (utilCm < altoCaja) return null;
+    const porPallet = Math.floor(utilCm/altoCaja) * porPiso;
+    if (porPallet <= 0) return null;
+    const pallets = cant / porPallet;
+    const cupo    = v.pallets * P.ocupacionMax/100;
+    const viajes  = Math.max(1, Math.ceil(pallets/cupo));
+    return {v, porPallet, pallets, viajes, altoPallet: utilCm + P.basePallet,
+            costo: viajes * costoViaje(v), ocup: pallets/(v.pallets*viajes)*100};
+  };
+
+  if (forzadoCant){
+    const v = P.flota.find(x => x.n === forzadoCant);
+    if (!v) return {ok:false, motivo:'sinveh'};
+    const m = mide(v);
+    return m ? Object.assign({ok:true, forzado:true}, m) : {ok:false, motivo:'altoveh', v};
+  }
+  const ops = P.flota.filter(v => v.h > 0 && v.pallets > 0).map(mide).filter(Boolean);
+  if (!ops.length) return {ok:false, motivo:'alto'};
+  const conPrecio = ops.filter(o => o.costo > 0);
+  if (!conPrecio.length) return Object.assign({ok:true, sinCosto:true}, ops.sort((a,b)=>a.viajes-b.viajes)[0]);
+  conPrecio.sort((a,b) => a.costo - b.costo || a.viajes - b.viajes);
+  return Object.assign({ok:true}, conPrecio[0]);
+}
+
+/* =====================================================================
+   MOTOR DE CALCULO
+   ===================================================================== */
+function calcular(){
+  const t = TIPOS[$('tipo').value];
+  const L = num($('dimL').value)/100, A = num($('dimA').value)/100, H = num($('dimH').value)/100;
+  const pl = t.plancha(L,A,H);
+  const sup = pl.largo * pl.ancho;
+
+  const mat = P.materiales.find(m => m.n === $('material').value);
+  const precioM2 = mat ? mat.p : 0;
+  const valorHora = P.valorHora;
+
+  // cajas por hora de cada maquina
+  if (mat && mat.seg > 0) tiemposState.corteMaq = mat.seg;
+  const cajasHora = {};
+  for (const k in MAQS){
+    const seg = num(tiemposState[k]);
+    cajasHora[k] = seg > 0 ? 3600/seg : 0;
+  }
+
+  const grabado = num($('grAncho').value) * num($('grAlto').value) * P.grabadoCm2 * num($('grColores').value);
+  $('grTotal').value = grabado > 0 ? money(grabado) : '—';
+
+  const peg = pegadora(num($('dimL').value), num($('dimA').value), num($('dimH').value));
+  const impresa = $('impresa').value === '1';
+  const impPorCaja = impresa ? P.impresionColor * num($('impColores').value) * num($('impGrande').value) : 0;
+
+  const troquel = num($('exTroquel').value);
+  const manijas = num($('exManijas').value);
+
+  // pallets
+  const altoCaja = num($('palAltoCaja').value);
+  const porPiso  = num($('palPorPiso').value);
+  const altoPal  = num($('palAltoPallet').value);
+
+  const filas = cantidades.filter(c => c > 0).map(cant => {
+    const m2Ped = sup * cant;
+    const tr = reglaMaterial(mat, m2Ped);
+    const matBase = sup * precioM2 * cant;
+    const recargo = matBase * tr.pct/100;
+    const material = matBase + recargo;
+
+    let mo = 0; const moDet = [];
+    OPS.forEach(op => {
+      const operarios = num(opsState[op.k] && opsState[op.k].op);
+      const pasadas   = num(opsState[op.k] && opsState[op.k].pas) || 1;
+      let c = 0;
+      if (operarios > 0){
+        if (op.k === 'pegado' && peg.pasa){ c = 0; }
+      else if (op.puesta){
+          c = valorHora * operarios * pasadas;           // hora completa de puesta
+        } else if (op.maq && cajasHora[op.maq] > 0){
+          c = (cant / cajasHora[op.maq]) * operarios * valorHora * pasadas;
+        }
+      }
+      mo += c; moDet.push({n:op.n, c});
+    });
+
+    const viaje = elegirFlete(cant, altoCaja, porPiso, altoPal, vehSel[cant]);
+    const pallets = viaje.ok ? viaje.pallets : 0;
+    let flete = 0;
+    if ($('fleteModo').value === 'camioneta') flete = viaje.ok ? viaje.costo : 0;
+    else flete = num($('fleteMonto').value);
+
+    const impresion = impPorCaja * cant;
+    const total = material + mo + impresion + grabado + troquel + manijas + flete;
+    const unit = cant > 0 ? total/cant : 0;
+
+    const precios = t.margenes.map(mg => {
+      const pu = unit * (1 + mg/100);
+      return {mg, pu, venta:pu*cant, bruto:(pu-unit)*cant};
+    });
+
+    return {cant, material, matBase, recargo, tr, mo, moDet, impresion, grabado, troquel, manijas, flete,
+            pallets, viaje, total, unit, precios, m2Total:m2Ped, falta:faltanPara(m2Ped, sup, cant, mat)};
+  });
+
+  return {t, L, A, H, pl, sup, precioM2, mat, impresa, impPorCaja, peg, filas, altoCaja, porPiso, altoPal, cajasHora, grabado, troquel, valorHora};
+}
+
+/* =====================================================================
+   VALIDACIONES — la parte que evita que salga un precio mal
+   ===================================================================== */
+function validar(R){
+  const a = [];
+  const stop = m => a.push({t:'stop', m});
+  const warn = m => a.push({t:'warn', m});
+  const info = m => a.push({t:'info', m});
+
+  if (R.L<=0 || R.A<=0 || R.H<=0) stop('Faltan medidas de la caja.');
+  if (!R.filas.length) stop('No hay ninguna cantidad cargada.');
+  if (!R.mat || R.precioM2<=0) stop('El material elegido no tiene precio cargado. Revisalo en Parámetros.');
+
+  // menor vs mayor
+  if (R.t.limite && R.L>0 && R.A>0){
+    const perim = (R.L*2 + R.A*2)*1000;
+    if (R.t.limite.tipo==='menor' && perim >= R.t.limite.mm)
+      warn('Con estas medidas Largo×2 + Ancho×2 da ' + int(perim) + ' mm. Pasa los 2.100: esta caja va como <b>mayor</b>, no como menor.');
+    if (R.t.limite.tipo==='mayor' && perim < R.t.limite.mm)
+      warn('Con estas medidas Largo×2 + Ancho×2 da ' + int(perim) + ' mm. No llega a 2.100: esta caja va como <b>menor</b>.');
+  }
+
+  if (R.filas.length){
+    const f = R.filas[0];
+    if (f.mo <= 0) warn('La mano de obra da cero. Cargá operarios en las operaciones que lleva esta caja.');
+    if (f.flete <= 0) warn('El flete está en cero. Ningún pedido sale sin flete.');
+    if (R.t.llevaTroquel && R.troquel<=0)
+      warn('Esta caja lleva troquel y el troquel está en cero.');
+    R.filas.forEach(fx=>{
+      const bruto = fx.precios[fx.precios.length-1].bruto;
+      if (bruto < P.brutoMin)
+        warn('Con ' + int(fx.cant) + ' unidades, el margen bruto en el escenario más bajo da '
+           + money(bruto) + '. Tu piso son ' + money(P.brutoMin) + '.');
+    });
+    const peor = Math.min.apply(null, R.t.margenes);
+    if (peor < P.margenMin)
+      warn('El margen más bajo de esta caja (' + peor + '%) queda por debajo de tu mínimo de ' + P.margenMin + '%.');
+  }
+
+  if (R.t.dibujo==='rsc' && R.peg.motivo){
+    if (!R.peg.pasa && num(opsState.pegado.op) === 0)
+      warn('El pegado va manual (' + R.peg.motivo + ') y tenés 0 operarios cargados: <b>no se está cobrando el pegado</b>.');
+    if (R.peg.pasa && num(opsState.pegado.op) > 0)
+      info('Cargaste ' + num(opsState.pegado.op) + ' operarios en pegado, pero esta caja pasa por la pegadora y no se cobran.');
+  }
+
+  if (R.mat && R.mat.p <= 0)
+    stop('El material <b>' + R.mat.n + '</b> no tiene precio en la lista. Hay que consultarlo a IDESA.');
+  if (R.mat && R.mat.consultar)
+    warn('<b>' + R.mat.n + '</b>: ' + R.mat.consultar + '. Consultar antes de cerrar el precio.');
+
+  // ancho de plancha
+  if (R.mat && R.pl.largo > 0){
+    const mayorMm = Math.max(R.pl.largo, R.pl.ancho)*1000;
+    if (R.mat.anchoMax > 0 && mayorMm > R.mat.anchoMax)
+      stop('La plancha mide ' + int(mayorMm) + ' mm y el ' + R.mat.n + ' tiene un ancho máximo de '
+         + int(R.mat.anchoMax) + ' mm. <b>No se puede fabricar en este material.</b>');
+    else if (mayorMm > 1100)
+      info('La plancha mide ' + int(mayorMm) + ' mm. La lista dice que arriba de 1.100 mm se cotiza por unidad, pero en la práctica IDESA factura por m².');
+  }
+
+  R.filas.forEach(f=>{
+    if (f.tr.bloquea)
+      stop('Con ' + int(f.cant) + ' unidades el pedido da solo '
+         + f.m2Total.toLocaleString('es-AR',{maximumFractionDigits:0}) + ' m². '
+         + R.mat.fam + ' <b>no se fabrica por menos de ' + int(R.mat.min) + ' m²</b>.');
+    else if (f.tr.rec > 0)
+      info('Con ' + int(f.cant) + ' unidades son '
+         + f.m2Total.toLocaleString('es-AR',{maximumFractionDigits:0}) + ' m²: entra el recargo del '
+         + f.tr.rec + '% de ' + R.mat.fam + '.');
+    if (f.falta && f.falta.tipo === 'min')
+      info('Con ' + int(f.falta.u) + ' unidades más (' + int(f.cant + f.falta.u)
+         + ' en total) llegás a los ' + int(f.falta.borde) + ' m² y el pedido se puede fabricar.');
+    if (f.falta && f.falta.tipo === 'rec')
+      info('Con ' + int(f.falta.u) + ' unidades más (' + int(f.cant + f.falta.u) + ' en total) llegás a los '
+         + int(f.falta.borde) + ' m² y se cae el recargo del ' + f.falta.pct + '%.');
+  });
+
+  if ($('fleteModo').value === 'camioneta'){
+    const ap = num($('palAltoPallet').value);
+    const masAlta = P.flota.reduce((m,v)=> v.h>m ? v.h : m, 0);
+    if (R.altoCaja <= 0 || R.porPiso <= 0)
+      stop('Para calcular el flete faltan el alto de la caja plegada y las cajas por piso.');
+    else if (R.filas.some(f => !f.viaje.ok))
+      stop('Con estas medidas no entra ni una caja en ninguna camioneta, descontando los '
+         + int(P.basePallet) + ' cm de la base del pallet.');
+    else {
+      R.filas.forEach(f=>{
+        if (f.viaje.ok && f.viaje.altoPallet < ap)
+          info('Con ' + int(f.cant) + ' unidades el pallet queda de ' + int(f.viaje.altoPallet)
+             + ' cm en vez de ' + int(ap) + ': es lo máximo que entra en la ' + f.viaje.v.n
+             + ' descontando los ' + int(P.basePallet) + ' cm de la base.');
+      });
+      if (P.zona === 'GBA' && num($('fleteKm').value) < P.minKm)
+        info('GT Cargas cobra un mínimo de ' + P.minKm + ' km en GBA. Estoy cotizando ese mínimo.');
+      if (P.zona === 'CABA'){
+        const hs = Math.max(num($('fleteHoras').value), P.minHoras);
+        if (num($('fleteHoras').value) < P.minHoras)
+          info('GT Cargas cobra un mínimo de ' + P.minHoras + ' horas en CABA. Estoy cotizando ese mínimo.');
+        const f0 = R.filas[0];
+        if (f0 && f0.viaje.ok)
+          info('CABA por hora: ' + hs + ' hs en la ' + f0.viaje.v.n + '. Cada hora extra son '
+             + money(f0.viaje.v.tar[P.tarifa].hs * f0.viaje.viajes) + '.');
+      }
+    }
+  } else if (R.filas.length){
+    info('Flete cargado a mano.');
+  }
+
+  return a;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function render(){
+  const R = calcular();
+  const alerts = validar(R);
+  const bloqueado = alerts.some(x => x.t==='stop');
+
+  $('supHint').innerHTML = R.pl.largo>0
+    ? 'Plancha ' + m2(R.pl.largo) + ' × ' + m2(R.pl.ancho) + ' m = <b>' + m2(R.sup) + ' m²</b> por caja'
+      + (R.mat ? ' · ' + R.mat.n + ' a ' + money2(R.precioM2) + '/m²' : '')
+    : '';
+
+  $('palletHint').innerHTML = '';
+  $('palletCalcHint').innerHTML = 'El alto del pallet es un tope: cada camioneta admite hasta su altura interior menos '
+    + int(P.basePallet) + ' cm de la base de madera.';
+
+  $('fleteDetalle').innerHTML = (R.filas.length && R.filas[0].viaje.ok)
+    ? '<div class="scroll-x"><table><thead><tr><th>Cantidad</th><th>Pallet</th><th>x pallet</th><th>Pallets</th><th>Camioneta</th><th>Viajes</th><th>Flete '
+      + (P.zona==='GBA' ? '('+P.zona+', '+int(Math.max(num($('fleteKm').value),P.minKm))+' km)'
+                        : '('+P.zona+', '+Math.max(num($('fleteHoras').value),P.minHoras)+' hs)')
+      + '</th></tr></thead><tbody>'
+      + R.filas.map(f=>'<tr><td>'+int(f.cant)+' u.</td>'
+        + '<td>'+(f.viaje.ok?int(f.viaje.altoPallet)+' cm':'—')+'</td>'
+        + '<td>'+(f.viaje.ok?int(f.viaje.porPallet):'—')+'</td>'
+        + '<td>'+f.pallets.toLocaleString('es-AR',{maximumFractionDigits:2})+'</td><td>'
+        + '<select data-veh="'+f.cant+'" style="font-size:11px;padding:2px 4px"><option value="">automática</option>'
+        + P.flota.map(v=>'<option value="'+v.n+'"'+(vehSel[f.cant]===v.n?' selected':'')+'>'+v.n+'</option>').join('')
+        + '</select>' + (f.viaje.ok && !vehSel[f.cant] ? ' <span class="mgn">'+f.viaje.v.n+'</span>' : '')
+        + '</td><td>'
+        + (f.viaje.ok ? f.viaje.viajes + ' <span class="mgn">'
+             + Math.round(f.viaje.ocup) + '% lleno</span>' : '—') + '</td><td>'
+        + (f.viaje.ok && f.viaje.costo>0 ? money(f.viaje.costo) : '<span class="mgn">sin costo</span>')
+        + '</td></tr>').join('') + '</tbody></table></div>'
+    : '';
+  $('fleteDetalle').querySelectorAll('[data-veh]').forEach(sel=>sel.addEventListener('change', e=>{
+    const c = +e.target.dataset.veh;
+    if (e.target.value) vehSel[c] = e.target.value; else delete vehSel[c];
+    render();
+  }));
+
+  // alerts
+  $('alerts').innerHTML = alerts.map(x =>
+    '<div class="alert ' + x.t + '"><span class="mk">' +
+    (x.t==='stop'?'ALTO':x.t==='warn'?'OJO':'i') + '</span><span>' + x.m + '</span></div>').join('');
+
+  $('recargoInfo').innerHTML = R.filas.length
+    ? '<div class="scroll-x"><table><thead><tr><th>Cantidad</th><th>m² del pedido</th><th>Recargo</th></tr></thead><tbody>'
+      + R.filas.map(f=>'<tr><td>'+int(f.cant)+' u.</td><td>'
+        + f.m2Total.toLocaleString('es-AR',{maximumFractionDigits:1})+'</td><td>'
+        + (f.tr.bloquea ? '<b style="color:var(--flag)">NO SE FABRICA</b>'
+           : f.tr.pct>0 ? '+'+f.tr.pct+'%' : 'sin recargo')
+        + '</td></tr>').join('')
+      + '</tbody></table></div>'
+    : '<div class="hint">Cargá una cantidad para ver el recargo.</div>';
+
+  if (!pisoManual){ const n = pisoAuto(); if (n > 0) $('palPorPiso').value = n; }
+  const altoAuto = altoPlegada(R.mat);
+  if (!altoManual && altoAuto > 0) $('palAltoCaja').value = altoAuto.toFixed(2);
+  const pg = cajaPlegada();
+  $('plegHint').innerHTML = pg.a > 0
+    ? (altoAuto > 0
+        ? 'Alto plegada <b>' + altoAuto.toLocaleString('es-AR',{maximumFractionDigits:2})
+          + ' cm</b> (dos espesores de ' + R.mat.esp + ' mm)'
+          + (altoManual ? ' <span class="tag-unconf">lo pusiste a mano</span>' : '') + '<br>'
+        : 'El ' + (R.mat?R.mat.n:'material') + ' no tiene espesor cargado: el alto plegada va a mano.<br>')
+      + 'Caja plegada <b>' + pg.a.toLocaleString('es-AR',{maximumFractionDigits:1}) + ' × '
+      + pg.b.toLocaleString('es-AR',{maximumFractionDigits:1}) + ' cm</b> (largo+ancho por alto+ancho) · pallet '
+      + P.palletL + ' × ' + P.palletA + ' con hasta ' + P.voladizo + '% de voladizo → <b>'
+      + pisoAuto() + ' por piso</b>' + (pisoManual ? ' <span class="tag-unconf">lo pusiste a mano</span>' : '')
+    : '';
+
+  const dir = $('destDir').value.trim();
+  $('mapsWrap').innerHTML = dir
+    ? (P.origen
+        ? '<a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='
+          + encodeURIComponent(P.origen) + '&destination=' + encodeURIComponent(dir)
+          + '">Ver recorrido en Google Maps</a>'
+        : '<span class="hint">Cargá la dirección de la fábrica en Parámetros para abrir el recorrido.</span>')
+    : '';
+
+  $('pegHint').innerHTML = R.peg.motivo
+    ? (R.peg.pasa
+        ? '<b>Pegado:</b> ' + R.peg.motivo + ', así que no se cobra pegado manual aunque cargues operarios.'
+        : '<b>Pegado:</b> ' + R.peg.motivo + '. Por tamaño le corresponderían <b>' + R.peg.sug + ' operarios</b>, pero ponés los que quieras.')
+    : '';
+
+  $('impHint').innerHTML = R.impresa
+    ? money(R.impPorCaja) + ' por caja · la puesta de máquina pasa a 2 horas'
+    : 'Sin impresión la puesta de máquina es 1 hora.';
+
+  dibujar(R);
+
+  if (bloqueado){
+    $('resBody').innerHTML = '<div class="empty"><b>Todavía no puedo dar un precio</b>Resolvé lo marcado arriba.</div>';
+    $('resSub').textContent = '';
+    $('copybar').hidden = true;
+    return;
+  }
+  $('copybar').hidden = false;
+  $('guardarCot').hidden = !SCRIPT_URL;
+  $('resSub').textContent = R.t.nombre;
+
+  const f = R.filas;
+  const cols = c => f.map(c).join('');
+  const th = '<th></th>' + f.map(r=>'<th>'+int(r.cant)+' u.</th>').join('');
+
+  let h = '<div class="scroll-x"><table class="res"><thead><tr>'+th+'</tr></thead><tbody>';
+  h += '<tr class="sec"><td colspan="'+(f.length+1)+'">Costos del pedido</td></tr>';
+  h += '<tr><td>Material</td>'      + cols(r=>'<td>'+money(r.matBase)+'</td>') + '</tr>';
+  h += '<tr><td>Recargo proveedor</td>' + cols(r=>'<td>'+(r.tr.pct>0
+        ? money(r.recargo)+' <span class="mgn">'+r.tr.pct+'%</span>' : '—')+'</td>') + '</tr>';
+  h += '<tr><td>Mano de obra</td>'  + cols(r=>'<td>'+money(r.mo)+'</td>') + '</tr>';
+  if (f[0].impresion>0) h += '<tr><td>Impresión</td>' + cols(r=>'<td>'+money(r.impresion)+'</td>') + '</tr>';
+  if (R.grabado>0) h += '<tr><td>Grabado</td>' + cols(r=>'<td>'+money(r.grabado)+'</td>') + '</tr>';
+  if (f[0].troquel>0) h += '<tr><td>Troquel</td>' + cols(r=>'<td>'+money(r.troquel)+'</td>') + '</tr>';
+  if (f[0].manijas>0) h += '<tr><td>Manijas / montado</td>' + cols(r=>'<td>'+money(r.manijas)+'</td>') + '</tr>';
+  h += '<tr><td>Flete</td>'         + cols(r=>'<td>'+money(r.flete)+'</td>') + '</tr>';
+  h += '<tr class="strong"><td>Total de costos</td>' + cols(r=>'<td>'+money(r.total)+'</td>') + '</tr>';
+  h += '<tr class="strong"><td>Costo unitario</td>'  + cols(r=>'<td>'+money2(r.unit)+'</td>') + '</tr>';
+
+  h += '<tr class="sec"><td colspan="'+(f.length+1)+'">Precio unitario</td></tr>';
+  R.t.margenes.forEach((mg,i)=>{
+    h += '<tr class="price'+(i===0?' pick':'')+'"><td>Margen '+mg+'%</td>'
+       + cols(r=>'<td>'+money2(r.precios[i].pu)+'</td>') + '</tr>';
+  });
+
+  h += '<tr class="sec"><td colspan="'+(f.length+1)+'">Venta total</td></tr>';
+  R.t.margenes.forEach((mg,i)=>{
+    h += '<tr><td class="mgn">al '+mg+'%</td>' + cols(r=>'<td>'+money(r.precios[i].venta)+'</td>') + '</tr>';
+  });
+
+  h += '<tr class="sec"><td colspan="'+(f.length+1)+'">Margen bruto</td></tr>';
+  R.t.margenes.forEach((mg,i)=>{
+    h += '<tr><td class="mgn">al '+mg+'%</td>' + cols(r=>'<td>'+money(r.precios[i].bruto)+'</td>') + '</tr>';
+  });
+
+  h += '<tr class="sec"><td colspan="'+(f.length+1)+'">Referencia</td></tr>';
+  h += '<tr><td>Metros² del pedido</td>' + cols(r=>'<td>'+r.m2Total.toLocaleString('es-AR',{maximumFractionDigits:1})+'</td>') + '</tr>';
+  h += '<tr><td>Pallets</td>' + cols(r=>'<td>'
+      + (r.pallets ? r.pallets.toLocaleString('es-AR',{maximumFractionDigits:2}) : '—')+'</td>') + '</tr>';
+  h += '<tr><td>Viajes</td>' + cols(r=>'<td>'
+      + (r.viaje.ok ? r.viaje.viajes+' <span class="mgn">'+r.viaje.v.n+'</span>' : '—')+'</td>') + '</tr>';
+  h += '</tbody></table></div>';
+
+  $('resBody').innerHTML = h;
+  window._R = R;
+}
+
+/* =====================================================================
+   DIBUJO DE LA PLANCHA
+   ===================================================================== */
+function dibujar(R){
+  const svg = $('blank');
+  const W=560, Hh=300, pad=52;
+  if (R.pl.largo<=0 || R.pl.ancho<=0){ svg.innerHTML=''; return; }
+
+  const k = Math.min((W-pad*2)/R.pl.largo, (Hh-pad*2)/R.pl.ancho);
+  const w = R.pl.largo*k, hgt = R.pl.ancho*k;
+  const x0 = (W-w)/2, y0 = (Hh-hgt)/2 - 6;
+  const L=R.L, A=R.A, H=R.H;
+  let s = '';
+
+  // paneles
+  let vx = [];
+  if (R.t.dibujo === 'rsc'){
+    vx = R.t.planchas===2 ? [L,A,L,A,0.04,0.04] : [L,A,L,A,0.04];
+  } else if ($('tipo').value === 'autoarmable'){
+    vx = [0.005,H,0.005,H,L,H,0.005,H,0.005,0.02];
+  } else {
+    vx = [L,A,L,A,0.02,0.02];
+  }
+  let acc = 0;
+  vx.forEach((seg,i)=>{
+    const xw = seg*k;
+    s += '<rect class="'+(i%2?'panel-alt':'panel-fill')+'" x="'+(x0+acc)+'" y="'+y0+'" width="'+xw+'" height="'+hgt+'"/>';
+    acc += xw;
+  });
+  // pliegues verticales
+  acc = 0;
+  vx.forEach((seg,i)=>{
+    acc += seg*k;
+    if (i < vx.length-1) s += '<line class="crease" x1="'+(x0+acc)+'" y1="'+y0+'" x2="'+(x0+acc)+'" y2="'+(y0+hgt)+'"/>';
+  });
+  // pliegues horizontales
+  let hy = [];
+  if (R.t.dibujo === 'rsc') hy = [A/2, H, A/2];
+  else if ($('tipo').value === 'autoarmable') hy = [H,A,H,A,H,0.02];
+  else hy = [0.015, A, H, A*0.7, 0.02];
+  let accy = 0;
+  hy.forEach((seg,i)=>{
+    accy += seg*k;
+    if (i < hy.length-1) s += '<line class="crease" x1="'+x0+'" y1="'+(y0+accy)+'" x2="'+(x0+w)+'" y2="'+(y0+accy)+'"/>';
+  });
+
+  s += '<rect class="outline" x="'+x0+'" y="'+y0+'" width="'+w+'" height="'+hgt+'"/>';
+
+  // cotas
+  const yd = y0+hgt+22;
+  s += '<line class="dim-line" x1="'+x0+'" y1="'+yd+'" x2="'+(x0+w)+'" y2="'+yd+'"/>'
+     + '<line class="dim-line" x1="'+x0+'" y1="'+(yd-4)+'" x2="'+x0+'" y2="'+(yd+4)+'"/>'
+     + '<line class="dim-line" x1="'+(x0+w)+'" y1="'+(yd-4)+'" x2="'+(x0+w)+'" y2="'+(yd+4)+'"/>'
+     + '<text class="dim-txt" x="'+(x0+w/2)+'" y="'+(yd+14)+'" text-anchor="middle">'
+     + (R.pl.largo*100).toLocaleString('es-AR',{maximumFractionDigits:1})+' cm</text>';
+
+  const xd = x0-20;
+  s += '<line class="dim-line" x1="'+xd+'" y1="'+y0+'" x2="'+xd+'" y2="'+(y0+hgt)+'"/>'
+     + '<line class="dim-line" x1="'+(xd-4)+'" y1="'+y0+'" x2="'+(xd+4)+'" y2="'+y0+'"/>'
+     + '<line class="dim-line" x1="'+(xd-4)+'" y1="'+(y0+hgt)+'" x2="'+(xd+4)+'" y2="'+(y0+hgt)+'"/>'
+     + '<text class="dim-txt" x="'+(xd-8)+'" y="'+(y0+hgt/2)+'" text-anchor="middle" transform="rotate(-90 '+(xd-8)+' '+(y0+hgt/2)+')">'
+     + (R.pl.ancho*100).toLocaleString('es-AR',{maximumFractionDigits:1})+' cm</text>';
+
+  s += '<text class="plabel" x="'+x0+'" y="'+(y0-10)+'">Desarrollo de la plancha · '
+     + m2(R.sup)+' m² por caja'+(R.t.planchas===2?' (dos medias cajas)':'')+'</text>';
+
+  svg.innerHTML = s;
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+function pintarTipos(){
+  $('tipo').innerHTML = Object.keys(TIPOS).map(k=>'<option value="'+k+'">'+TIPOS[k].nombre+'</option>').join('');
+}
+function pintarDestinos(){
+  const v = $('destSel').value;
+  $('destSel').innerHTML = '<option value="">— elegir —</option>'
+    + P.destinos.map((d,i)=>'<option value="'+i+'">'+d.n+' · '+d.zona+' · '
+      + (d.zona==='GBA' ? d.km+' km' : d.hs+' hs')+'</option>').join('');
+  if (P.destinos[v]) $('destSel').value = v;
+}
+function pintarVehiculos(){
+  const v = $('fleteVehiculo').value;
+  $('fleteVehiculo').innerHTML = '<option value="">La más conveniente</option>'
+    + P.flota.map(x=>'<option value="'+x.n+'">'+x.n+' — '+x.l+'×'+x.a+'×'+x.h+' cm · '+x.pallets+' pallets</option>').join('');
+  if (P.flota.some(x=>x.n===v)) $('fleteVehiculo').value = v;
+}
+function pintarMateriales(){
+  const v = $('material').value;
+  $('material').innerHTML = P.materiales.map(m=>'<option value="'+m.n+'">'+m.n+'</option>').join('');
+  if (P.materiales.some(m=>m.n===v)) $('material').value = v;
+}
+function cargarTipo(){
+  const t = TIPOS[$('tipo').value];
+  tiemposState = Object.assign({}, t.tiempos);
+  opsState = {};
+  OPS.forEach(op=>{ opsState[op.k] = {op: t.ops[op.k]||0, pas: (t.pasadas && t.pasadas[op.k]) || 1}; });
+  pintarMateriales();
+  if (P.materiales.some(m=>m.n===t.material)) $('material').value = t.material;
+  pintarOps();
+}
+function pintarOps(){
+  $('opsBody').innerHTML = OPS.map(op=>{
+    const seg = op.maq ? '<input type="number" min="0" step="0.5" data-t="'+op.maq+'" value="'+(tiemposState[op.maq]||0)+'">' : '<span style="color:var(--slate)">hora</span>';
+    return '<tr><td>'+op.n+'</td>'
+      + '<td>'+seg+'</td>'
+      + '<td><input type="number" min="0" step="1" data-op="'+op.k+'" value="'+opsState[op.k].op+'"></td>'
+      + '<td><input type="number" min="1" step="1" data-pas="'+op.k+'" value="'+opsState[op.k].pas+'"></td></tr>';
+  }).join('');
+  $('opsBody').querySelectorAll('input').forEach(i=>i.addEventListener('input', e=>{
+    const el = e.target;
+    if (el.dataset.t)   tiemposState[el.dataset.t] = num(el.value);
+    if (el.dataset.op)  opsState[el.dataset.op].op = num(el.value);
+    if (el.dataset.pas) opsState[el.dataset.pas].pas = num(el.value);
+    render();
+  }));
+}
+function pintarCantidades(){
+  $('qlist').innerHTML = cantidades.map((c,i)=>
+    '<div class="qrow"><span class="qlab">'+(i+1)+'</span>'
+    + '<input type="number" min="0" step="100" data-q="'+i+'" value="'+c+'">'
+    + (cantidades.length>1?'<button class="btn small ghost" data-del="'+i+'" type="button">Quitar</button>':'')
+    + '</div>').join('');
+  $('qlist').querySelectorAll('input').forEach(i=>i.addEventListener('input', e=>{
+    cantidades[+e.target.dataset.q] = num(e.target.value); render();
+  }));
+  $('qlist').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    cantidades.splice(+e.target.dataset.del,1); pintarCantidades(); render();
+  }));
+}
+function pintarParams(){
+  $('pValorHora').value = P.valorHora;
+  $('pGrabadoCm2').value = P.grabadoCm2;
+  $('pMargenMin').value = P.margenMin;
+  $('pImpColor').value = P.impresionColor;
+  $('pZona').value = P.zona;
+  $('pTarifa').value = P.tarifa;
+  $('pVoladizo').value = P.voladizo;
+  $('pOcupacion').value = P.ocupacionMax;
+  $('pBase').value = P.basePallet;
+  $('pOrigen').value = P.origen;
+  $('destList').innerHTML = P.destinos.length
+    ? '<div class="scroll-x"><table><thead><tr><th>Destino</th><th>Zona</th><th>km / hs</th><th></th></tr></thead><tbody>'
+      + P.destinos.map((d,i)=>'<tr><td>'+d.n+'</td><td>'+d.zona+'</td><td>'
+        + (d.zona==='GBA' ? d.km+' km' : d.hs+' hs')
+        + '</td><td><button class="btn small ghost" data-ddel="'+i+'" type="button">Quitar</button></td></tr>').join('')
+      + '</tbody></table></div>'
+    : '<div class="hint">Todavía no guardaste ninguno.</div>';
+  $('destList').querySelectorAll('[data-ddel]').forEach(b=>b.addEventListener('click', e=>{
+    P.destinos.splice(+e.target.dataset.ddel,1); pintarDestinos(); pintarParams(); guardar();
+  }));
+  $('pPallet').value = P.palletL + ' x ' + P.palletA;
+  $('pBrutoMin').value = P.brutoMin;
+  $('matList').innerHTML =
+    '<div class="scroll-x"><table><thead><tr><th>Material</th><th>$/m²</th><th>Seg. corte</th>'
+    + '<th>Familia</th><th>Espesor mm</th><th>Mín. m²</th><th>Recargo %</th><th>Sobre lista %</th></tr></thead><tbody>'
+    + P.materiales.map((m,i)=>
+      '<tr><td>'+m.n+'</td>'
+      + '<td><input type="number" step="0.001" min="0" data-mp="'+i+'" value="'+m.p+'"></td>'
+      + '<td><input type="number" step="0.1" min="0" data-ms="'+i+'" value="'+(m.seg||0)+'"></td>'
+      + '<td class="mgn">'+m.fam+'</td>'
+      + '<td><input type="number" step="0.1" min="0" data-me="'+i+'" value="'+(m.esp||0)+'"></td>'
+      + '<td><input type="number" step="50" min="0" data-mm="'+i+'" value="'+m.min+'"></td>'
+      + '<td><input type="number" step="1" min="0" data-mr="'+i+'" value="'+m.recPct+'"></td>'
+      + '<td><input type="number" step="1" min="0" data-mi="'+i+'" value="'+m.incr+'"></td></tr>').join('')
+    + '</tbody></table></div>';
+  $('matList').querySelectorAll('input').forEach(inp=>inp.addEventListener('input', e=>{
+    const el=e.target, d=el.dataset;
+    if (d.mp!==undefined) P.materiales[+d.mp].p    = num(el.value);
+    if (d.ms!==undefined) P.materiales[+d.ms].seg  = num(el.value);
+    if (d.me!==undefined){ P.materiales[+d.me].esp = num(el.value); altoManual = false; }
+    if (d.mm!==undefined) P.materiales[+d.mm].min  = num(el.value);
+    if (d.mr!==undefined) P.materiales[+d.mr].recPct = num(el.value);
+    if (d.mi!==undefined) P.materiales[+d.mi].incr = num(el.value);
+    render();
+  }));
+
+  $('flotaBody').innerHTML = P.flota.map((v,i)=>
+    '<tr><td>'+v.n+'</td>'
+    + ['l','a','h','pallets'].map(k=>'<td><input type="number" min="0" step="1" data-f="'+k+'" data-i="'+i+'" value="'+v[k]+'"></td>').join('')
+    + '<td class="mgn">'+money(v.tar[P.tarifa].hs)+'/hs</td>'
+    + '<td class="mgn">'+money(v.tar[P.tarifa].km)+'/km</td></tr>').join('');
+  $('flotaBody').querySelectorAll('input').forEach(inp=>inp.addEventListener('input', e=>{
+    P.flota[+e.target.dataset.i][e.target.dataset.f] = num(e.target.value);
+    pintarVehiculos(); render();
+  }));
+
+  $('margenList').innerHTML = Object.keys(TIPOS).map(k=>{
+    const t = TIPOS[k];
+    return '<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:600;margin-bottom:5px">'+t.nombre+'</div>'
+      + '<div class="grid g3">' + t.margenes.map((mg,i)=>
+        '<input type="number" min="0" step="1" data-mg="'+k+'" data-i="'+i+'" value="'+mg+'">').join('')
+      + '</div></div>';
+  }).join('');
+  $('margenList').querySelectorAll('input').forEach(i=>i.addEventListener('input', e=>{
+    TIPOS[e.target.dataset.mg].margenes[+e.target.dataset.i] = num(e.target.value); render();
+  }));
+
+  $('tiempoHead').innerHTML = '<th>Tipo</th>' + Object.keys(MAQS).map(k=>'<th>'+MAQS[k]+'</th>').join('');
+  $('tiempoBody').innerHTML = Object.keys(TIPOS).map(k=>
+    '<tr><td>'+TIPOS[k].nombre+'</td>' + Object.keys(MAQS).map(mk=>'<td>'+(TIPOS[k].tiempos[mk]||0)+'</td>').join('') + '</tr>').join('');
+}
+function pintarFichas(){
+  $('tiposList').innerHTML = Object.keys(TIPOS).map(k=>{
+    const t = TIPOS[k];
+    return '<div class="tipo-card"><h3>'+t.nombre+'</h3>'
+      + '<div class="mgn">Material habitual: '+t.material+' · Márgenes '+t.margenes.join(' / ')+'%</div>'
+      + '<div class="formula">'+t.formulaTxt+'</div>'
+      + '<p class="note">'+t.nota+'</p></div>';
+  }).join('');
+}
+
+/* ---------- copiar ---------- */
+function textoResumen(det){
+  const R = window._R; if (!R) return '';
+  let s = 'COTIZACIÓN — ' + R.t.nombre + '\n';
+  s += 'Medidas: ' + num($('dimL').value) + ' × ' + num($('dimA').value) + ' × ' + num($('dimH').value) + ' cm\n';
+  s += 'Material: ' + (R.mat?R.mat.n:'—')
+     + (R.impresa ? ' · impresa a ' + num($('impColores').value) + ' color(es)' : ' · sin impresión') + '\n\n';
+  R.filas.forEach(r=>{
+    s += int(r.cant) + ' unidades\n';
+    R.t.margenes.forEach((mg,i)=>{
+      s += '  ' + mg + '%  →  ' + money2(r.precios[i].pu) + ' c/u   ·   total ' + money(r.precios[i].venta) + '\n';
+    });
+    if (det){
+      s += '  [costos] material ' + money(r.material) + ' · mano de obra ' + money(r.mo)
+         + (r.troquel?' · troquel '+money(r.troquel):'')
+         + (r.grabado?' · grabado '+money(r.grabado):'')
+         + (r.recargo ? ' · recargo proveedor '+money(r.recargo)+' ('+r.tr.pct+'%)' : '')
+         + ' · flete ' + money(r.flete)
+         + (r.viaje.ok ? ' ('+r.viaje.viajes+' viaje'+(r.viaje.viajes>1?'s':'')+' '+r.viaje.v.n+')' : '') + '\n';
+      s += '  [costo unitario] ' + money2(r.unit) + '\n';
+    }
+    s += '\n';
+  });
+  s += 'Calculado con papel a ' + money2(R.precioM2) + '/m², valor hora ' + money(R.valorHora)
+     + '. Recargo del proveedor aplicado por tramo de m² del pedido.';
+  return s;
+}
+function copiar(det){
+  const txt = textoResumen(det);
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Copiado')).catch(()=>toast('No se pudo copiar'));
+  else toast('No se pudo copiar');
+}
+
+/* ---------- guardar ----------
+   Sirve dentro de Claude (window.storage) y fuera, en GitHub Pages
+   (localStorage). Si ninguno anda, queda solo en la sesión.        */
+const CLAVE = 'cotizador:params';
+const almacen = {
+  async get(){
+    try{ if (window.storage){ const r = await window.storage.get(CLAVE); return r && r.value; } }catch(e){}
+    try{ return localStorage.getItem(CLAVE); }catch(e){}
+    return null;
+  },
+  async set(txt){
+    try{ if (window.storage){ await window.storage.set(CLAVE, txt); return 'nube'; } }catch(e){}
+    try{ localStorage.setItem(CLAVE, txt); return 'local'; }catch(e){}
+    return null;
+  }
+};
+
+/* ---------- planilla ---------- */
+function aFilasSheet(){
+  return {
+    generales: [
+      {clave:'valorHora', valor:P.valorHora}, {clave:'grabadoCm2', valor:P.grabadoCm2},
+      {clave:'impresionColor', valor:P.impresionColor}, {clave:'brutoMin', valor:P.brutoMin},
+      {clave:'margenMin', valor:P.margenMin}, {clave:'basePallet', valor:P.basePallet},
+      {clave:'voladizo', valor:P.voladizo}, {clave:'ocupacionMax', valor:P.ocupacionMax},
+      {clave:'palletL', valor:P.palletL}, {clave:'palletA', valor:P.palletA},
+      {clave:'zona', valor:P.zona}, {clave:'tarifa', valor:P.tarifa},
+      {clave:'minHoras', valor:P.minHoras}, {clave:'minKm', valor:P.minKm},
+      {clave:'origen', valor:P.origen}
+    ],
+    materiales: P.materiales,
+    camionetas: P.flota.map(v=>({n:v.n, l:v.l, a:v.a, h:v.h, pallets:v.pallets, kg:v.kg,
+      hsStandard:v.tar.Standard.hs, kmStandard:v.tar.Standard.km,
+      hsPlus:v.tar.Plus.hs, kmPlus:v.tar.Plus.km,
+      hsPremium:v.tar.Premium.hs, kmPremium:v.tar.Premium.km})),
+    destinos: P.destinos,
+    margenes: Object.keys(TIPOS).map(k=>({tipo:k, m1:TIPOS[k].margenes[0],
+      m2:TIPOS[k].margenes[1], m3:TIPOS[k].margenes[2]}))
+  };
+}
+
+function desdeSheet(d){
+  if (!d) return;
+  if (Array.isArray(d.generales)) d.generales.forEach(g=>{
+    const k = String(g.clave).trim(); if (!k) return;
+    P[k] = (k==='zona' || k==='tarifa' || k==='origen') ? String(g.valor) : parseFloat(g.valor);
+  });
+  if (Array.isArray(d.materiales) && d.materiales.length)
+    P.materiales = d.materiales.map(m => Object.assign({},
+      DEFAULTS.materiales.find(x=>x.n===m.n) || {}, m));
+  if (Array.isArray(d.camionetas) && d.camionetas.length)
+    P.flota = d.camionetas.map(v=>({n:v.n, l:+v.l, a:+v.a, h:+v.h, pallets:+v.pallets, kg:+v.kg,
+      tar:{Standard:{hs:+v.hsStandard, km:+v.kmStandard},
+           Plus:{hs:+v.hsPlus, km:+v.kmPlus},
+           Premium:{hs:+v.hsPremium, km:+v.kmPremium}}}));
+  if (Array.isArray(d.destinos)) P.destinos = d.destinos;
+  if (Array.isArray(d.margenes)) d.margenes.forEach(m=>{
+    if (TIPOS[m.tipo]) TIPOS[m.tipo].margenes = [+m.m1, +m.m2, +m.m3];
+  });
+}
+
+async function pedirASheet(){
+  if (!SCRIPT_URL) return null;
+  const r = await fetch(SCRIPT_URL + '?clave=' + encodeURIComponent(CLAVE_SHEET));
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.datos;
+}
+
+async function mandarASheet(cuerpo){
+  if (!SCRIPT_URL) return null;
+  // text/plain a propósito: evita el preflight que Apps Script no contesta
+  const r = await fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain'},
+    body: JSON.stringify(Object.assign({clave:CLAVE_SHEET}, cuerpo))});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+
+function marcarEstado(txt, ok){
+  const e = $('estadoSheet');
+  if (e){ e.textContent = txt; e.style.color = ok ? 'var(--ok)' : 'var(--flag)'; }
+}
+
+async function guardar(){
+  const data = {P, margenes:{}};
+  Object.keys(TIPOS).forEach(k => data.margenes[k] = TIPOS[k].margenes);
+  const donde = await almacen.set(JSON.stringify(data));
+  if (SCRIPT_URL){
+    try{ await mandarASheet({accion:'guardarParams', datos:aFilasSheet()});
+         sheetOk = true; marcarEstado('Planilla al día', true);
+         toast('Guardado en la planilla'); return; }
+    catch(err){ sheetOk = false; marcarEstado('Sin conexión con la planilla', false);
+                toast('No se pudo guardar en la planilla: ' + err.message); return; }
+  }
+  toast(donde ? 'Guardado en esta máquina' : 'No se pudo guardar: queda solo en esta sesión');
+}
+
+async function cargarGuardado(){
+  if (SCRIPT_URL){
+    try{
+      const d = await pedirASheet();
+      if (d && (d.materiales||[]).length){
+        desdeSheet(d); sheetOk = true; marcarEstado('Conectado a la planilla', true);
+        return;
+      }
+      sheetOk = true; marcarEstado('Planilla vacía: guardá para llenarla', true);
+    }catch(err){ sheetOk = false; marcarEstado('Sin conexión con la planilla', false); }
+  }
+  const txt = await almacen.get();
+  if (!txt) return;
+  try{
+    const d = JSON.parse(txt);
+    if (d.P){
+      // combinar: lo guardado pisa lo que corresponde, pero nunca borra campos nuevos
+      P = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), d.P);
+      P.materiales = (Array.isArray(d.P.materiales) && d.P.materiales.length ? d.P.materiales : DEFAULTS.materiales)
+        .map(m => Object.assign({}, DEFAULTS.materiales.find(x => x.n === m.n) || {}, m));
+      P.flota = (Array.isArray(d.P.flota) && d.P.flota.length ? d.P.flota : DEFAULTS.flota)
+        .map(v => Object.assign({}, DEFAULTS.flota.find(x => x.n === v.n) || {}, v))
+        .filter(v => v.tar);
+      if (!P.flota.length) P.flota = JSON.parse(JSON.stringify(DEFAULTS.flota));
+      if (!Array.isArray(P.destinos)) P.destinos = [];
+    }
+    if (d.margenes) Object.keys(d.margenes).forEach(k=>{ if(TIPOS[k]) TIPOS[k].margenes = d.margenes[k]; });
+  }catch(e){ /* guardado ilegible: se sigue con los valores por defecto */ }
+}
+
+/* ---------- init ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click', ()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected', x===b));
+  ['cotizar','parametros','tipos'].forEach(t=>{ $('tab-'+t).hidden = (t !== b.dataset.tab); });
+}));
+
+$('addQ').addEventListener('click', ()=>{ cantidades.push(0); pintarCantidades(); render(); });
+$('addMat').addEventListener('click', ()=>{ P.materiales.push({n:'Nuevo material', p:0}); pintarParams(); pintarMateriales(); });
+$('tipo').addEventListener('change', ()=>{ cargarTipo(); render(); });
+['impresa','impColores','impGrande'].forEach(id => $(id).addEventListener('change', ()=>{
+  if (id === 'impresa'){
+    opsState.puestaMaq.pas = $('impresa').value === '1' ? 2 : 1;
+    pintarOps();
+  }
+  render();
+}));
+$('fleteModo').addEventListener('change', e=>{
+  $('fleteManual').hidden = e.target.value !== 'manual';
+  $('fletePallet').hidden = e.target.value !== 'camioneta';
+  render();
+});
+$('fleteVehiculo').addEventListener('change', render);
+$('destDir').addEventListener('input', render);
+$('destSel').addEventListener('change', e=>{
+  const d = P.destinos[e.target.value]; if (!d) return;
+  P.zona = d.zona; $('fleteZona').value = d.zona;
+  $('wrapKm').hidden = d.zona !== 'GBA';
+  $('wrapHs').hidden = d.zona !== 'CABA';
+  $('wrapBajada').hidden = d.zona !== 'CABA';
+  if (d.zona === 'GBA') $('fleteKm').value = d.km; else $('fleteHoras').value = d.hs;
+  if (d.dir) $('destDir').value = d.dir;
+  render();
+});
+$('destGuardar').addEventListener('click', ()=>{
+  const dir = $('destDir').value.trim();
+  if (!dir) return toast('Escribí la dirección primero');
+  const d = {n:dir.split(',')[0].trim(), dir, zona:P.zona,
+             km:num($('fleteKm').value), hs:num($('fleteHoras').value)};
+  const ya = P.destinos.findIndex(x => x.dir === dir);
+  if (ya >= 0) P.destinos[ya] = d; else P.destinos.push(d);
+  pintarDestinos(); pintarParams(); guardar();
+});
+$('fleteBajada').addEventListener('change', e=>{
+  $('fleteHoras').value = P.minHoras + num(e.target.value);
+  render();
+});
+$('fleteZona').addEventListener('change', e=>{
+  P.zona = e.target.value;
+  $('wrapKm').hidden = P.zona !== 'GBA';
+  $('wrapHs').hidden = P.zona !== 'CABA';
+  $('wrapBajada').hidden = P.zona !== 'CABA';
+  if (P.zona === 'CABA') $('fleteHoras').value = P.minHoras + num($('fleteBajada').value);
+  $('pZona').value = P.zona;
+  render();
+});
+$('pOrigen').addEventListener('input', e=>{ P.origen = e.target.value; render(); });
+$('pBase').addEventListener('input', e=>{ P.basePallet = num(e.target.value); render(); });
+$('pOcupacion').addEventListener('input', e=>{ P.ocupacionMax = num(e.target.value); render(); });
+$('pVoladizo').addEventListener('input', e=>{ P.voladizo = num(e.target.value); pisoManual = false; render(); });
+$('pPallet').addEventListener('input', e=>{
+  const m = e.target.value.match(/(\d+(?:[.,]\d+)?)\D+(\d+(?:[.,]\d+)?)/);
+  if (m){ P.palletL = parseFloat(m[1].replace(',','.')); P.palletA = parseFloat(m[2].replace(',','.'));
+          pisoManual = false; render(); }
+});
+['dimL','dimA','dimH'].forEach(id => $(id).addEventListener('input', ()=>{ pisoManual = false; }));
+$('palPorPiso').addEventListener('input', ()=>{ pisoManual = true; });
+$('palAltoCaja').addEventListener('input', ()=>{ altoManual = true; });
+$('material').addEventListener('change', ()=>{ altoManual = false; });
+['pZona','pTarifa'].forEach(id => $(id).addEventListener('change', ()=>{
+  P.zona = $('pZona').value; P.tarifa = $('pTarifa').value;
+  $('fleteZona').value = P.zona;
+  $('wrapKm').hidden = P.zona !== 'GBA';
+  $('wrapHs').hidden = P.zona !== 'CABA';
+  $('wrapBajada').hidden = P.zona !== 'CABA';
+  pintarParams(); render();
+}));
+['dimL','dimA','dimH','material','exTroquel','exManijas','grAncho','grAlto','grColores',
+ 'fleteMonto','palAltoCaja','palPorPiso','palAltoPallet','fleteKm','fleteHoras']
+ .forEach(id => $(id).addEventListener('input', render));
+
+['pValorHora','pGrabadoCm2','pMargenMin','pImpColor','pBrutoMin'].forEach(id => $(id).addEventListener('input', ()=>{
+  P.valorHora = num($('pValorHora').value);
+  P.grabadoCm2 = num($('pGrabadoCm2').value);
+  P.margenMin = num($('pMargenMin').value);
+  P.impresionColor = num($('pImpColor').value);
+  P.brutoMin = num($('pBrutoMin').value);
+  render();
+}));
+
+$('saveParams').addEventListener('click', guardar);
+$('resetParams').addEventListener('click', ()=>{
+  P = JSON.parse(JSON.stringify(DEFAULTS));
+  pintarParams(); pintarVehiculos(); pintarMateriales(); cargarTipo(); render(); toast('Volvió a los valores originales');
+});
+$('copyBtn').addEventListener('click', ()=>copiar(false));
+$('copyDet').addEventListener('click', ()=>copiar(true));
+$('guardarCot').addEventListener('click', async ()=>{
+  const R = window._R; if (!R) return;
+  const filas = [];
+  R.filas.forEach(f => R.t.margenes.forEach((mg,i)=> filas.push({
+    usuario: $('usuario').value.trim(), cliente: $('destDir').value.trim(),
+    tipo: R.t.nombre,
+    medidas: num($('dimL').value)+'x'+num($('dimA').value)+'x'+num($('dimH').value),
+    material: R.mat ? R.mat.n : '', cantidad: f.cant,
+    impresa: R.impresa ? num($('impColores').value)+' color(es)' : 'no',
+    m2: Math.round(f.m2Total), costoUnit: Math.round(f.unit*100)/100, margen: mg,
+    precioUnit: Math.round(f.precios[i].pu*100)/100,
+    ventaTotal: Math.round(f.precios[i].venta),
+    flete: Math.round(f.flete), camioneta: f.viaje.ok ? f.viaje.v.n : '',
+    destino: $('destDir').value.trim(),
+    km: P.zona==='GBA' ? num($('fleteKm').value) : ''
+  })));
+  try{ await mandarASheet({accion:'guardarCotizacion', filas});
+       toast('Cotización guardada en la planilla'); }
+  catch(err){ toast('No se pudo guardar: ' + err.message); }
+});
+
+(async function(){
+  await cargarGuardado();
+  pintarTipos();
+  pintarDestinos();
+  pintarVehiculos();
+  pintarMateriales();
+  cargarTipo();
+  pintarCantidades();
+  pintarParams();
+  pintarFichas();
+  render();
+})();
+</script>
