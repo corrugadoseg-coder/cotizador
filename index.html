@@ -349,7 +349,8 @@ table.res tr.pick td:first-child{background:var(--teal);color:#fff}
     <section class="block">
       <h2><span class="idx">06</span> Mínimos y recargos del proveedor</h2>
       <div class="body">
-        <div id="recargoInfo"></div>
+        <div id="recargoInfo" style="margin-bottom:14px"></div>
+        <div id="escalones"></div>
         <div class="hint">Sale solo de los m² del pedido y de las reglas del material. Se editan en Parámetros.</div>
       </div>
     </section>
@@ -383,6 +384,18 @@ table.res tr.pick td:first-child{background:var(--teal);color:#fff}
 <div id="tab-parametros" hidden>
   <div class="cols">
     <div>
+      <section class="block">
+        <h2><span class="idx">00</span> Conexión con la planilla</h2>
+        <div class="body">
+          <label class="f" style="margin-bottom:10px"><span>Dirección del script <i class="unit">termina en /exec</i></span>
+            <input type="text" id="cxUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+          <label class="f" style="margin-bottom:12px"><span>Clave</span>
+            <input type="text" id="cxClave" placeholder="la misma que pusiste en Codigo.gs"></label>
+          <button class="btn solid" id="cxGuardar" type="button">Conectar</button>
+          <div class="hint" id="cxHint">Se guarda en esta máquina. Cada persona la carga una sola vez.</div>
+        </div>
+      </section>
+
       <section class="block">
         <h2><span class="idx">01</span> Valor hora y grabado</h2>
         <div class="body grid g2">
@@ -493,11 +506,27 @@ table.res tr.pick td:first-child{background:var(--teal);color:#fff}
    misma clave que pusiste en Codigo.gs. Si lo dejás vacío, la app
    funciona igual pero guarda solo en esta máquina.
    ==================================================================== */
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwVY28Cp13qkc6pC97INiMAK_ztQtCbi1ICvK8Q6rwYO5tWaJqsdVp3so2dk-p45_3p/exec';
-const CLAVE_SHEET = 'gued1903';
+/* Estos dos se cargan desde Parámetros → Conexión y quedan guardados
+   en la máquina. No hace falta tocar el archivo nunca más.            */
+let SCRIPT_URL = '';
+let CLAVE_SHEET = '';
 /* ==================================================================== */
 
 let sheetOk = false;
+
+const CLAVE_CONEX = 'cotizador:conexion';
+function leerConexion(){
+  try{
+    const c = JSON.parse(localStorage.getItem(CLAVE_CONEX) || '{}');
+    SCRIPT_URL = c.url || ''; CLAVE_SHEET = c.clave || '';
+  }catch(e){}
+}
+function guardarConexion(url, clave){
+  SCRIPT_URL = url.trim(); CLAVE_SHEET = clave.trim();
+  try{ localStorage.setItem(CLAVE_CONEX, JSON.stringify({url:SCRIPT_URL, clave:CLAVE_SHEET})); }
+  catch(e){ return false; }
+  return true;
+}
 
 /* =====================================================================
    TIPOS DE CAJA
@@ -686,6 +715,23 @@ function reglaMaterial(mat, m2){
   if (mat.recPct > 0 && m2 >= mat.recD && m2 < mat.recH){ r.rec = mat.recPct; r.pct += mat.recPct; }
   return r;
 }
+/* Todos los escalones de m2 del material, con las unidades que hacen falta */
+function escalones(mat, sup){
+  if (!mat || sup <= 0) return [];
+  const e = [];
+  if (mat.min > 0)
+    e.push({m2:mat.min, u:Math.ceil(mat.min/sup),
+            txt: mat.recPct > 0 && mat.recD < mat.min
+                 ? 'se puede fabricar' : 'recién acá se puede fabricar'});
+  if (mat.recPct > 0){
+    if (mat.recD > 0 && mat.recD !== mat.min)
+      e.push({m2:mat.recD, u:Math.ceil(mat.recD/sup), txt:'empieza el recargo del ' + mat.recPct + '%'});
+    if (mat.recH > 0)
+      e.push({m2:mat.recH, u:Math.ceil(mat.recH/sup), txt:'se cae el recargo del ' + mat.recPct + '%'});
+  }
+  return e.sort((a,b)=>a.m2-b.m2);
+}
+
 /* Cuantas unidades faltan para llegar al minimo de produccion */
 function faltanPara(m2, sup, cant, mat){
   if (!mat || sup <= 0) return null;
@@ -978,6 +1024,19 @@ function render(){
     '<div class="alert ' + x.t + '"><span class="mk">' +
     (x.t==='stop'?'ALTO':x.t==='warn'?'OJO':'i') + '</span><span>' + x.m + '</span></div>').join('');
 
+  const esc = escalones(R.mat, R.sup);
+  $('escalones').innerHTML = esc.length
+    ? '<div class="scroll-x"><table><thead><tr><th>Hace falta</th><th>m² del pedido</th><th>Qué pasa</th></tr></thead><tbody>'
+      + esc.map(x=>{
+          const alcanzado = R.filas.some(f => f.cant >= x.u);
+          return '<tr><td'+(alcanzado?' style="color:var(--ok)"':'')+'><b>'
+            + int(x.u) + ' cajas</b></td><td>' + int(x.m2) + '</td><td>' + x.txt + '</td></tr>';
+        }).join('')
+      + '</tbody></table></div>'
+      + '<div class="hint">Con ' + R.mat.n + ', una caja de estas medidas usa '
+      + m2(R.sup) + ' m².</div>'
+    : '<div class="hint">Este material no tiene mínimos ni recargos por cantidad.</div>';
+
   $('recargoInfo').innerHTML = R.filas.length
     ? '<div class="scroll-x"><table><thead><tr><th>Cantidad</th><th>m² del pedido</th><th>Recargo</th></tr></thead><tbody>'
       + R.filas.map(f=>'<tr><td>'+int(f.cant)+' u.</td><td>'
@@ -1223,6 +1282,8 @@ function pintarParams(){
   $('pOcupacion').value = P.ocupacionMax;
   $('pBase').value = P.basePallet;
   $('pOrigen').value = P.origen;
+  $('cxUrl').value = SCRIPT_URL;
+  $('cxClave').value = CLAVE_SHEET;
   $('destList').innerHTML = P.destinos.length
     ? '<div class="scroll-x"><table><thead><tr><th>Destino</th><th>Zona</th><th>km / hs</th><th></th></tr></thead><tbody>'
       + P.destinos.map((d,i)=>'<tr><td>'+d.n+'</td><td>'+d.zona+'</td><td>'
@@ -1510,6 +1571,22 @@ $('fleteZona').addEventListener('change', e=>{
   $('pZona').value = P.zona;
   render();
 });
+$('cxGuardar').addEventListener('click', async ()=>{
+  const url = $('cxUrl').value.trim();
+  if (url && !/\/exec$/.test(url)) return toast('La dirección tiene que terminar en /exec');
+  if (!guardarConexion(url, $('cxClave').value)) return toast('No se pudo guardar la conexión');
+  if (!SCRIPT_URL){ marcarEstado('guardando en esta máquina', true); render(); return toast('Conexión borrada'); }
+  try{
+    const d = await pedirASheet();
+    desdeSheet(d); sheetOk = true;
+    marcarEstado((d && (d.materiales||[]).length) ? 'Conectado a la planilla' : 'Planilla vacía: guardá para llenarla', true);
+    pintarParams(); pintarDestinos(); pintarVehiculos(); pintarMateriales(); render();
+    toast('Conectado');
+  }catch(err){
+    sheetOk = false; marcarEstado('Sin conexión con la planilla', false);
+    toast('No conectó: ' + err.message);
+  }
+});
 $('pOrigen').addEventListener('input', e=>{ P.origen = e.target.value; render(); });
 $('pBase').addEventListener('input', e=>{ P.basePallet = num(e.target.value); render(); });
 $('pOcupacion').addEventListener('input', e=>{ P.ocupacionMax = num(e.target.value); render(); });
@@ -1573,6 +1650,7 @@ $('guardarCot').addEventListener('click', async ()=>{
 });
 
 (async function(){
+  leerConexion();
   await cargarGuardado();
   pintarTipos();
   pintarDestinos();
