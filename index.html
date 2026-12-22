@@ -576,6 +576,34 @@ function pasoMedidas(){
     <div class="nav"><button class="back" data-prev>← Atrás</button><button class="primary" data-next>Siguiente</button></div>
   </div>`;
 }
+/* En qué cantidades cambia el recargo del proveedor, para esta caja y este material */
+function tramos(){
+  const g=geometria(), mat=MAT.find(m=>m.n===S.material);
+  if(!g.m2||!mat) return null;
+  let desde=1; const bandas=[];
+  for(const [lim,pct] of ESC[mat.t]){
+    const hasta = lim===Infinity ? Infinity : Math.floor(lim/g.m2);
+    if(hasta>=desde || lim===Infinity) bandas.push({desde,hasta,pct,m2lim:lim});
+    desde = hasta+1;
+  }
+  return {m2:g.m2, bandas, tipo:mat.t};
+}
+function panelTramos(){
+  const t=tramos(); if(!t) return '';
+  const fmt=n=>n.toLocaleString('es-AR');
+  const filas=t.bandas.slice().reverse().map(bd=>{
+    const titulo = bd.pct?`Para pagar ${bd.pct}%`:`<b style="color:var(--ok)">Para no pagar recargo</b>`;
+    const accion = bd.desde>1
+      ? `<button class="qtab" data-sug="${bd.desde}">${fmt(bd.desde)} cajas</button>`
+      : `<span class="sub">cualquier cantidad hasta ${fmt(bd.hasta)}</span>`;
+    return `<tr><td style="padding:9px 0">${titulo}</td><td style="text-align:right;padding:9px 0">${accion}</td></tr>`;
+  }).join('');
+  return `<div style="margin-top:16px;padding:14px 16px;background:var(--sunk);border-radius:12px">
+    <span class="eyebrow" style="margin-bottom:4px">Cantidades que convienen · ${t.m2.toFixed(4)} m² por caja</span>
+    <p class="sub" style="margin:0 0 6px">Tocá una y se carga en la primera opción libre.</p>
+    <table><tbody>${filas}</tbody></table>
+  </div>`;
+}
 function matNota(){
   const m=MAT.find(x=>x.n===S.material);
   const e=m.t==='dt'?'doble triple: 18% hasta 500 m², después sin recargo'
@@ -600,6 +628,7 @@ function pasoMaterial(){
     <span class="eyebrow" style="margin-top:20px">Cantidades · hasta tres</span>
     <div class="grid3">${[0,1,2].map(i=>
       `<label class="fld"><span>Opción ${i+1}</span><input id="f_c${i}" value="${esc(S.cants[i])}" inputmode="numeric"></label>`).join('')}</div>
+    ${panelTramos()}
     <div class="nav"><button class="back" data-prev>← Atrás</button><button class="primary" data-next>Cotizar</button></div>
   </div>`;
 }
@@ -1139,6 +1168,16 @@ function bind(){
   app.querySelectorAll('[data-aleta]').forEach(b=>b.onclick=()=>{leerCampos();S.aleta=b.dataset.aleta;render()});
   const cl=$('f_cliente'); if(cl) cl.oninput=()=>reenfocar(()=>{S.cliente=cl.value;render()});
   const fm=$('f_mat'); if(fm) fm.onchange=()=>{leerCampos();render()};
+  const fi=$('f_imp'); if(fi) fi.onchange=()=>{leerCampos();render()};
+  [0,1,2].forEach(i=>{const e=$('f_c'+i); if(e) e.oninput=()=>reenfocar(()=>{
+    S.cants=[$('f_c0').value,$('f_c1').value,$('f_c2').value]; render();})});
+  app.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{
+    leerCampos();
+    const q=b.dataset.sug;
+    if(S.cants.some(c=>num(c)===num(q))) { aviso('Esa cantidad ya está cargada.'); return; }
+    const libre=S.cants.findIndex(c=>!num(c));
+    S.cants[libre>=0?libre:2]=q; render();
+  });
   app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
     S._q=+b.dataset.q; S.vehOk=false; S.vehEdit=false; S.guardada=false; render(); });
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.margen=+b.dataset.m;S.guardada=false;render()});
