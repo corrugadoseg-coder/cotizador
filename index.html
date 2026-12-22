@@ -1,6 +1,12 @@
 <title>Cotizador EG</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Cotizador de cajas de cartón corrugado de aletas simples para EG Corrugados. Se cargan cliente, lugar de entrega, medidas, material y cantidades, y devuelve el desarrollo de la plancha, los metros cuadrados, el costo de material con recargo por mínimos, la mano de obra, el paletizado, el flete y los precios según margen. Guarda clientes e historial en SharePoint, arma el mensaje para WhatsApp o mail y una hoja de cotización imprimible.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23B4522A'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='26' font-weight='600' fill='white' text-anchor='middle'%3EEG%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23B4522A'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='26' font-weight='600' fill='white' text-anchor='middle'%3EEG%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Cotizador%20EG%22%2C%22short_name%22%3A%22Cotizador%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%23F4F0E7%22%2C%22theme_color%22%3A%22%23B4522A%22%7D">
+<meta name="theme-color" content="#B4522A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Cotizador EG">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/msal-browser/3.10.0/msal-browser.min.js"></script>
 <style>
@@ -332,7 +338,10 @@ let _t; function aviso(txt){
 }
 
 /* ============================ estado ============================ */
-let S={}, paso=0, vista='flujo';
+let S={}, paso=0, vista='flujo', soloLectura=false;
+let DETALLE=null;
+/* Corre fn con otro estado cargado, y lo devuelve como estaba */
+function conEstado(st,fn){ const prev=S; S=st; try{ return fn(); } finally { S=prev; } }
 let CLIENTES=[], HISTORIAL=[];
 function nueva(){
   S={cliente:'',wa:'',mail:'',clienteId:null,entrega:'retira',dir:'',zona:'GBA',km:'',kmGP:'',horas:2,
@@ -766,7 +775,7 @@ function planificacion(r){
           La pila ocupa ${p.usoW} × ${p.usoH} mm, así que ${cuelga(p.volW,'lado')} y ${cuelga(p.volH,'punta')}.
           El tope que tenés puesto es ${P.voladizo}% por lado, o sea hasta
           ${Math.round(P.palletL*P.voladizo/100)} y ${Math.round(P.palletA*P.voladizo/100)} mm.</p>`:''}
-        <details style="margin:12px 0"><summary>Forzar los números a mano</summary>
+        ${soloLectura?'':`<details style="margin:12px 0"><summary>Forzar los números a mano</summary>
           <div class="row" style="margin:10px 0;gap:12px">
             <label class="fld" style="flex:0 0 140px"><span>Cajas por piso</span>
               <input id="f_pisoManual" value="${esc(S.pisoManual??'')}" inputmode="numeric" placeholder="${p.n||'—'}"></label>
@@ -775,7 +784,7 @@ function planificacion(r){
           </div>
           <div class="sub">Dejalos vacíos y los saca solos: el armado del diagrama y el alto de cada vehículo.
             ${S.altoPila?`<b style="color:var(--warn)">Ahora el alto está forzado en ${S.altoPila} cm para los tres.</b>`:''}</div>
-        </details>
+        </details>`}
         <p style="margin:0 0 10px;font-size:14px;line-height:1.65">
           La plancha plegada mide ${r.altoPleg} cm de alto. Con ${r.pp} por piso, cada vehículo da esto:</p>
         <table><thead><tr><th>Vehículo</th><th>Alto</th><th>Pisos</th><th>Por pallet</th><th>Pallets</th></tr></thead>
@@ -872,10 +881,109 @@ function pintarHistorial(){
     </button>`).join('')||`<div class="sub">Sin resultados.</div>`;
   $('histLista').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
     const h=l[+b.dataset.h];
-    try{ const d=JSON.parse(h.Datos); Object.assign(S,d,{guardada:false,nro:nuevoNro()}); }
-    catch(e){ aviso('Esta cotización no se puede repetir, le faltan datos.'); return; }
-    vista='flujo'; paso=4; render(); aviso('Cargada. Revisá los datos y cotizá de nuevo.');
+    let d=null;
+    try{ d=JSON.parse(h.Datos); }catch(e){}
+    if(!d||!d.L){ aviso('Esta cotización es vieja y no guardó el detalle.'); return; }
+    DETALLE={row:h, S:Object.assign({}, S, d, {guardada:true, nro:h.Title||'', vehEdit:false, vehOk:true})};
+    vista='detalle'; render();
   });
+}
+
+/* Una cotización guardada, abierta con todo el desarrollo */
+function vistaDetalle(){
+  const h=DETALLE.row;
+  return conEstado(DETALLE.S, ()=>{
+    soloLectura=true;
+    try{
+      const st=DETALLE.S;
+      const q=Number(h.Cantidad)||cantidades()[0]||0;
+      const r=calcular(q), g=r.g, pu=r.unit*(1+st.margen/100);
+      return `<div class="res">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px">
+            <div style="min-width:0">
+              <span class="eyebrow">Cotización ${esc(h.Title||'')}</span>
+              <h2 style="font-size:24px">${esc(h.Cliente||'—')}</h2>
+              <div class="sub">${esc((h.Fecha||'').slice(0,10))} · guardada por ${esc(h.Usuario||'—')}</div>
+            </div>
+            <div style="text-align:right;flex:none">
+              <div style="font-family:var(--display);font-size:27px">${money(pu)}</div>
+              <div class="sub">por caja al ${st.margen}%</div>
+            </div>
+          </div>
+          <div class="chips" style="margin:16px 0 0">
+            <span class="chip">${g.L} × ${g.A} × ${g.H} mm</span>
+            <span class="chip">aletas ${st.aleta==='enteras'?'superpuestas':'simples'}</span>
+            <span class="chip">${esc(st.material)}</span>
+            <span class="chip">${st.impresion?(st.impresion===P.imp2?'2 colores':'1 color'):'sin impresión'}</span>
+            <span class="chip">${q.toLocaleString('es-AR')} unidades</span>
+            <span class="chip">${st.entrega==='retira'?'retira el cliente':esc(st.dir||'con entrega')}</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">Costos</span>
+          <table><tbody>
+            <tr><td>Material · ${r.m2tot.toFixed(1)} m²${r.rec?` · recargo ${r.rec}%`:' · sin recargo'}</td><td>${money(r.material)}</td></tr>
+            <tr><td>Puesta de máquina · 2 personas × ${st.impresion>0?2:1} h</td><td>${money(r.puesta)}</td></tr>
+            <tr><td>Corte e impresión · ${r.mat.t==='dt'?P.segDT:P.segSimple} seg × ${r.persCorte} personas${g.mayor?' × 2 (media caja)':''}</td><td>${money(r.corte)}</td></tr>
+            ${r.pegado?`<tr><td>Pegado manual · ${r.segPeg} seg × ${P.persPegado} personas</td><td>${money(r.pegado)}</td></tr>`:''}
+            ${r.conteo?`<tr><td>Conteo y atado · ${P.segConteo} seg × ${P.persConteo} personas</td><td>${money(r.conteo)}</td></tr>`:''}
+            ${r.impresion?`<tr><td>Impresión · ${money(st.impresion)} por caja</td><td>${money(r.impresion)}</td></tr>`:''}
+            <tr><td>Flete · ${r.fleteDet}</td><td>${r.flete?money(r.flete):'—'}</td></tr>
+            <tr class="tot"><td>Total</td><td>${money(r.total)}</td></tr>
+            <tr class="tot"><td>Costo por caja</td><td>${money(r.unit)}</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">Precio según margen · se usó el ${st.margen}%</span>
+          <div class="marg">${MARGENES.map(m=>{
+            const p2=r.unit*(1+m/100), bruto=r.total*(m/100);
+            return `<div class="mcell"${m===st.margen?' aria-pressed="true"':''}>
+              <u>${m}%</u><b>${money(p2)}</b><i style="color:var(--${bruto>=P.pisoMargen?'ok':'warn'})">bruto ${money(bruto)}</i></div>`}).join('')}</div>
+          <div class="sub" style="margin-top:12px">Venta total: <b>${money(pu*q)}</b> · los precios son sin IVA</div>
+        </div>
+
+        <details class="card" open><summary>Plancha y trazados</summary>
+          <div style="margin-top:14px">
+            <table><tbody>
+              <tr><td>Desarrollo</td><td>${g.des} mm · ${g.mayor?'mayor':'menor'}</td></tr>
+              <tr><td>Plancha</td><td>${g.planchaL} × ${g.planchaA} mm</td></tr>
+              <tr><td>Trazados</td><td>${g.trz.join(' · ')}</td></tr>
+              <tr><td>Caja plegada</td><td>${g.plegA} × ${g.plegB} mm</td></tr>
+            </tbody></table>
+            ${plano(g)}
+          </div>
+        </details>
+
+        ${planificacion(r)}
+
+        <div class="card">
+          <span class="eyebrow">Mensaje que se armó</span>
+          <div class="msg" id="msgTxt">${esc(mensaje(r))}</div>
+          <div class="row" style="margin-top:12px"><button class="ghost" id="btnCopiarDet">Copiar texto</button></div>
+        </div>
+
+        <div class="nav">
+          <button class="back" id="btnVolverDet">← Volver al historial</button>
+          <button class="primary" id="btnRepetir">Repetir esta cotización</button>
+        </div>
+      </div>`;
+    } finally { soloLectura=false; }
+  });
+}
+function bindDetalle(){
+  $('btnVolverDet').onclick=()=>{vista='historial';render()};
+  $('btnRepetir').onclick=()=>{
+    S=Object.assign({}, DETALLE.S, {guardada:false, nro:nuevoNro(), vehOk:false, vehEdit:false});
+    vista='flujo'; paso=4; render(); aviso('Cargada. Revisá los datos y cotizá de nuevo.');
+  };
+  const c=$('btnCopiarDet'); if(c) c.onclick=async()=>{
+    try{ await navigator.clipboard.writeText($('msgTxt').textContent); c.textContent='Copiado ✓';
+      setTimeout(()=>c.textContent='Copiar texto',1800); }
+    catch(e){ aviso('No pude copiarlo. Seleccionalo y usá Ctrl+C.'); }
+  };
 }
 
 /* Vista de arriba del pallet con las planchas acomodadas */
@@ -987,6 +1095,7 @@ function render(){
     (id==='btnHist'&&vista==='historial')||(id==='btnParam'&&vista==='params')));
   if(vista==='params'){ app.innerHTML=vistaParams(); bindParams(); return; }
   if(vista==='historial'){ app.innerHTML=vistaHistorial(); bindHistorial(); return; }
+  if(vista==='detalle'&&DETALLE){ app.innerHTML=vistaDetalle(); bindDetalle(); return; }
   if(vista==='hoja'){ app.innerHTML=vistaHoja(); bindHoja(); return; }
   if(paso===4&&consultasBase().length){ app.innerHTML=pasoConsultas(); bindConsultas(); return; }
   app.innerHTML=[pasoCliente,pasoEntrega,pasoMedidas,pasoMaterial,pasoResultado][Math.min(paso,4)]();
@@ -1153,7 +1262,7 @@ async function arrancar(previo){
   const b=(previo&&previo.S)?previo:lsGet('eg_borrador',null);   /* leerlo ANTES de que nueva() lo pise */
   aplicarConfig(lsGet('eg_config',null));
   nueva();
-  if(b&&b.S&&(b.S.cliente||b.S.L)){ S=b.S; paso=b.paso??0; vista=b.vista==='hoja'?'flujo':(b.vista||'flujo'); }
+  if(b&&b.S&&(b.S.cliente||b.S.L)){ S=b.S; paso=b.paso??0; vista=(b.vista==='hoja'||b.vista==='detalle')?'flujo':(b.vista||'flujo'); }
   render();
   await Datos.arrancar();
   try{ CLIENTES=await Datos.items('clientes'); }catch(e){ CLIENTES=[]; }
