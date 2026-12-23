@@ -296,6 +296,7 @@ const Datos={
       this.ids[k]=porNombre[nombre]||(await this.crearLista(k,nombre)).id;
     }
     this.modo='sharepoint';
+    await this.subirPendientes();
     const cfg=await this.leerConfig(); if(cfg) aplicarConfig(cfg);
   },
   async crearLista(k,displayName){
@@ -318,10 +319,37 @@ const Datos={
   async agregar(k,fields){
     if(this.modo!=='sharepoint'){
       const l=lsGet('eg_'+k,[]);
-      l.unshift({_id:'l'+Date.now(),...fields});
-      lsSet('eg_'+k,l.slice(0,300)); return;
+      const fila={_id:'l'+Date.now(),...fields};
+      l.unshift(fila); lsSet('eg_'+k,l.slice(0,300)); return fila;
     }
-    await this.g(`/sites/${this.siteId}/lists/${this.ids[k]}/items`,{method:'POST',body:JSON.stringify({fields})});
+    const r=await this.g(`/sites/${this.siteId}/lists/${this.ids[k]}/items`,{method:'POST',body:JSON.stringify({fields})});
+    return r?{_id:r.id,...fields}:null;
+  },
+  /* Lo que se guardó antes de iniciar sesión vive en esta computadora.
+     Al conectarse lo subimos a SharePoint para que no quede invisible. */
+  async subirPendientes(){
+    this.subidas=0;
+    for(const k of ['clientes','cotizaciones']){
+      const locales=lsGet('eg_'+k,[]);
+      if(!locales.length) continue;
+      let yaEstan=new Set();
+      try{
+        const r=await this.g(`/sites/${this.siteId}/lists/${this.ids[k]}/items?expand=fields($select=Title)&$top=500`);
+        yaEstan=new Set(r.value.map(i=>(i.fields.Title||'').toLowerCase().trim()));
+      }catch(e){ continue; }
+      const quedan=[];
+      for(const it of locales.slice().reverse()){
+        const t=(it.Title||'').toLowerCase().trim();
+        if(t&&yaEstan.has(t)) continue;
+        const f=Object.assign({},it); delete f._id;
+        try{
+          await this.g(`/sites/${this.siteId}/lists/${this.ids[k]}/items`,{method:'POST',body:JSON.stringify({fields:f})});
+          if(t) yaEstan.add(t);
+          if(k==='cotizaciones') this.subidas++;
+        }catch(e){ quedan.push(it); }
+      }
+      lsSet('eg_'+k, quedan);
+    }
   },
   async actualizar(k,id,fields){
     if(this.modo!=='sharepoint'){
@@ -374,7 +402,8 @@ function cajaNueva(){
 function nueva(){
   S={cliente:'',wa:'',mail:'',clienteId:null,entrega:'retira',dir:'',zona:'GBA',km:'',kmGP:'',horas:2,
      cajas:[cajaNueva()], sel:0, margen:60,
-     vehManual:null, vehOk:false, vehEdit:false, nro:nuevoNro(), guardada:false};
+     vehManual:null, vehOk:false, vehEdit:false, nro:nuevoNro(), guardada:false,
+     rowId:null, guardaEstado:null, guardaMsg:''};
   paso=0; vista='flujo'; render();
 }
 /* La caja que se está editando, mezclada con la cabecera: calcular() lee de S */
@@ -928,7 +957,7 @@ function pasoResultado(){
     <div class="nav">
       <button class="back" data-prev>← Cambiar datos</button>
       <div class="row">
-        <button class="ghost" id="btnGuardar">${S.guardada?'Guardada ✓':'Guardar en historial'}</button>
+        <button class="ghost" id="btnGuardar">${textoGuardado()}</button>
         <button class="primary" id="btnHoja">Ver hoja de cotización</button>
       </div>
     </div>
@@ -1199,6 +1228,7 @@ function render(){
   if(paso===3&&consultasBase().length){ app.innerHTML=pasoConsultas(); bindConsultas(); return; }
   app.innerHTML=[pasoCliente,pasoEntrega,pasoCajas,pasoResultado][Math.min(paso,3)]();
   bind();
+  if(paso===3) programarGuardado();
 }
 function leerCampos(){
   const g=id=>$(id)?$(id).value:undefined;
@@ -1269,7 +1299,7 @@ function bind(){
   const bm=$('btnMail'); if(bm&&!bm.disabled) bm.onclick=()=>{
     abrir(`mailto:${encodeURIComponent(S.mail)}?subject=${encodeURIComponent('Cotización '+S.nro+' · EG Corrugados')}&body=${encodeURIComponent($('msgTxt').textContent)}`);
   };
-  const bg=$('btnGuardar'); if(bg) bg.onclick=()=>guardarCotizacion(bg);
+  const bg=$('btnGuardar'); if(bg){ bg.onclick=()=>guardarAuto(true); pintarEstadoGuardado(); }
   const bh=$('btnHoja'); if(bh) bh.onclick=()=>{vista='hoja';render()};
 }
 
@@ -1355,28 +1385,55 @@ async function guardarClienteSP(){
     else { await Datos.agregar('clientes',f); CLIENTES.unshift({_id:'n'+Date.now(),...f}); }
   }catch(e){}
 }
-async function guardarCotizacion(btn){
+/* ---- Guardado automático ----
+   Al llegar al resultado la cotización se guarda sola, y cada cambio
+   actualiza esa misma fila en vez de crear una nueva. */
+function filaCot(){
   const ped=pedido(), mg=S.margen/100;
   const unidades=ped.items.reduce((a,x)=>a+x.q,0);
   const venta=ped.total*(1+mg);
   const uno=ped.items.length===1?ped.items[0]:null;
-  btn.disabled=true; btn.textContent='Guardando…';
+  return {
+    Title:S.nro, Fecha:new Date().toISOString(), Cliente:S.cliente,
+    Material: uno?uno.c.material:(new Set(ped.items.map(x=>x.c.material)).size===1?ped.items[0].c.material:'varios'),
+    Medidas: uno?`${uno.r.g.L}×${uno.r.g.A}×${uno.r.g.H}`:`${ped.items.length} cajas`,
+    Cantidad:unidades, CostoUnitario:Math.round(ped.total/Math.max(1,unidades)),
+    Margen:S.margen, PrecioUnitario:Math.round(venta/Math.max(1,unidades)),
+    Total:Math.round(venta), Usuario:Datos.usuario||'local',
+    Datos:JSON.stringify({cliente:S.cliente,wa:S.wa,mail:S.mail,entrega:S.entrega,dir:S.dir,zona:S.zona,
+      km:S.km,kmGP:S.kmGP,horas:S.horas,margen:S.margen,vehManual:S.vehManual,cajas:S.cajas})
+  };
+}
+function textoGuardado(){
+  if(S.guardaEstado==='guardando') return 'Guardando…';
+  if(S.guardaEstado==='error') return 'Reintentar guardado';
+  if(S.guardada) return Datos.modo==='sharepoint'?'Guardada ✓':'Guardada en esta compu ✓';
+  return 'Guardar en historial';
+}
+function pintarEstadoGuardado(){
+  const b=$('btnGuardar'); if(!b) return;
+  b.textContent=textoGuardado();
+  b.disabled=S.guardaEstado==='guardando';
+  b.title=S.guardaEstado==='error'?('No se pudo guardar: '+(S.guardaMsg||'')):'La cotización se guarda sola';
+}
+let guardaTimer=null, guardando=false;
+function programarGuardado(){ clearTimeout(guardaTimer); guardaTimer=setTimeout(()=>guardarAuto(),1200); }
+async function guardarAuto(aMano){
+  clearTimeout(guardaTimer);
+  if(guardando||soloLectura) return;
+  if(!hayPrecios()||!S.cliente.trim()||!cajasListas().length) return;
+  guardando=true; S.guardaEstado='guardando'; pintarEstadoGuardado();
   try{
     await guardarClienteSP();
-    await Datos.agregar('cotizaciones',{
-      Title:S.nro, Fecha:new Date().toISOString(), Cliente:S.cliente,
-      Material: uno?uno.c.material:(new Set(ped.items.map(x=>x.c.material)).size===1?ped.items[0].c.material:'varios'),
-      Medidas: uno?`${uno.r.g.L}×${uno.r.g.A}×${uno.r.g.H}`:`${ped.items.length} cajas`,
-      Cantidad:unidades, CostoUnitario:Math.round(ped.total/Math.max(1,unidades)),
-      Margen:S.margen, PrecioUnitario:Math.round(venta/Math.max(1,unidades)),
-      Total:Math.round(venta), Usuario:Datos.usuario||'local',
-      Datos:JSON.stringify({cliente:S.cliente,wa:S.wa,mail:S.mail,entrega:S.entrega,dir:S.dir,zona:S.zona,
-        km:S.km,kmGP:S.kmGP,horas:S.horas,margen:S.margen,vehManual:S.vehManual,cajas:S.cajas})
-    });
+    const f=filaCot();
+    const primera=!S.rowId;
+    if(S.rowId) await Datos.actualizar('cotizaciones',S.rowId,f);
+    else { const fila=await Datos.agregar('cotizaciones',f); S.rowId=fila?fila._id:null; }
     HISTORIAL=await Datos.items('cotizaciones');
-    S.guardada=true; aviso(Datos.modo==='sharepoint'?'Guardada en SharePoint.':'Guardada en esta computadora.');
-  }catch(e){ aviso('No se pudo guardar: '+e.message); }
-  btn.disabled=false; render();
+    S.guardada=true; S.guardaEstado='ok'; S.guardaMsg='';
+    if(primera||aMano) aviso(`Cotización ${S.nro} guardada en el historial${Datos.modo==='sharepoint'?'. La ven todos.':', en esta computadora.'}`);
+  }catch(e){ S.guardaEstado='error'; S.guardaMsg=e.message||String(e); }
+  guardando=false; pintarEstadoGuardado();
 }
 
 /* Una cotización guardada, abierta con todo el desarrollo */
@@ -1500,6 +1557,7 @@ async function arrancar(previo){
   try{ CLIENTES=await Datos.items('clientes'); }catch(e){ CLIENTES=[]; }
   try{ HISTORIAL=await Datos.items('cotizaciones'); }catch(e){ HISTORIAL=[]; }
   render();
+  if(Datos.subidas) aviso(`Se subieron a SharePoint ${Datos.subidas} cotizacion${Datos.subidas>1?'es':''} que estaban guardadas solo en esta computadora. Ya están en el historial.`);
 }
 try{ window.claude?.hot?.snapshot(()=>({S,paso,vista})); }catch(e){}
 if(window.claude?.hot?.ready) window.claude.hot.ready(arrancar);
