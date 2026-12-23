@@ -158,7 +158,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--soft);padding:4px 0}
 
 <div class="wrap">
   <header class="noprint">
-    <div class="brand"><b>EG</b><span>Cotizador de cajas</span><small class="ver">v26 · 23-12</small></div>
+    <div class="brand"><b>EG</b><span>Cotizador de cajas</span><small class="ver">v29 · 23-12</small></div>
     <div class="row">
       <span class="who" id="who"></span>
       <button class="ghost" id="btnHist">Historial</button>
@@ -380,6 +380,20 @@ function aplicarConfig(cfg){
   if(cfg.VEH) cfg.VEH.forEach(c=>{const v=VEH.find(x=>x.n===c.n); if(v) Object.assign(v,{caba:c.caba,gba:c.gba});});
   if(cfg.MARGENES) MARGENES=cfg.MARGENES.slice();
   return true;
+}
+/* Corre fn() con los precios que tenía la cotización, y después deja todo como estaba.
+   configActual() devuelve P por referencia, así que la copia tiene que ser profunda. */
+function conConfig(cfg,fn){
+  if(!cfg) return fn();
+  const prev=JSON.parse(JSON.stringify(configActual()));
+  aplicarConfig(cfg);
+  try{ return fn(); } finally { aplicarConfig(prev); }
+}
+function preciosCambiaron(cfg){
+  if(!cfg) return false;
+  try{ const hoy=configActual();
+    return JSON.stringify(cfg.MAT)!==JSON.stringify(hoy.MAT) || (cfg.P&&cfg.P.valorHora)!==P.valorHora
+        || JSON.stringify(cfg.VEH)!==JSON.stringify(hoy.VEH); }catch(e){ return false; }
 }
 function configActual(){
   return {P, MAT:MAT.map(m=>({n:m.n,p:m.p,dudoso:m.dudoso?1:0})),
@@ -1099,16 +1113,22 @@ function pintarHistorial(){
   $('histLista').innerHTML=l.slice(0,80).map((h,i)=>{
     /* Con varias cajas el precio por unidad sería un promedio sin sentido: mostramos el total. */
     const varias=/^\d+\s+cajas$/.test(h.Medidas||'');
+    let lineas=[]; try{ lineas=(JSON.parse(h.Datos||'{}').lineas)||[]; }catch(e){}
+    const detalle = varias&&lineas.length
+      ? `<small style="margin-top:4px;line-height:1.55">${lineas.map(x=>
+          `${esc(x.r)} · ${Number(x.q).toLocaleString('es-AR')} u. · <b style="font-weight:500">${money(x.u)}</b> c/u`).join('<br>')}</small>`
+      : '';
     return `<button class="hrow" data-h="${i}">
-      <span><b>${esc(h.Cliente||'—')}</b><small>${esc(h.Medidas||'')} · ${esc(h.Material||'')} · ${Number(h.Cantidad||0).toLocaleString('es-AR')} u.</small></span>
-      <span style="text-align:right;white-space:nowrap"><b>${varias?money(h.Total||0):money(h.PrecioUnitario||0)}</b><small>${varias?'total del pedido':'c/u'} · ${esc((h.Fecha||'').slice(0,10))} · ${esc(h.Usuario||'')}</small></span>
+      <span><b>${esc(h.Cliente||'—')}</b><small>${esc(h.Medidas||'')} · ${esc(h.Material||'')} · ${Number(h.Cantidad||0).toLocaleString('es-AR')} u.</small>${detalle}</span>
+      <span style="text-align:right;white-space:nowrap"><b>${money(h.Total||0)}</b><small>${varias?'total del pedido':money(h.PrecioUnitario||0)+' c/u'} · ${esc((h.Fecha||'').slice(0,10))} · ${esc(h.Usuario||'')}</small></span>
     </button>`;}).join('')||`<div class="sub">Sin resultados.</div>`;
   $('histLista').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
     const h=l[+b.dataset.h];
     let d=null;
     try{ d=JSON.parse(h.Datos); }catch(e){}
     if(!d||!d.cajas){ aviso('Esta cotización es de la versión anterior y no se puede abrir acá.'); return; }
-    DETALLE={row:h, S:Object.assign({}, S, d, {guardada:true, nro:h.Title||'', vehEdit:false, vehOk:true, sel:0})};
+    DETALLE={row:h, cfg:d.cfg||null,
+      S:Object.assign({}, S, d, {guardada:true, nro:h.Title||'', vehEdit:false, vehOk:true, sel:0, rowId:null})};
     vista='detalle'; render();
   });
 }
@@ -1406,7 +1426,11 @@ function filaCot(){
     Margen:S.margen, PrecioUnitario:Math.round(venta/Math.max(1,unidades)),
     Total:Math.round(venta), Usuario:Datos.usuario||'local',
     Datos:JSON.stringify({cliente:S.cliente,wa:S.wa,mail:S.mail,entrega:S.entrega,dir:S.dir,zona:S.zona,
-      km:S.km,kmGP:S.kmGP,horas:S.horas,margen:S.margen,vehManual:S.vehManual,cajas:S.cajas})
+      km:S.km,kmGP:S.kmGP,horas:S.horas,margen:S.margen,vehManual:S.vehManual,cajas:S.cajas,
+      /* resumen para mostrar en el historial sin recalcular con precios de hoy */
+      lineas: ped.items.map(x=>({r:rotulo(x.c,S.cajas.indexOf(x.c)).titulo, q:x.q,
+                                 u:Math.round(x.costoUnit*(1+mg))})),
+      cfg: configActual()})
   };
 }
 function textoGuardado(){
@@ -1444,7 +1468,9 @@ async function guardarAuto(aMano){
 /* Una cotización guardada, abierta con todo el desarrollo */
 function vistaDetalle(){
   const h=DETALLE.row;
-  return conEstado(DETALLE.S, ()=>{
+  /* Se compara acá afuera: adentro de conConfig los precios de hoy ya fueron reemplazados. */
+  const cambiaron=preciosCambiaron(DETALLE.cfg);
+  return conEstado(DETALLE.S, ()=>conConfig(DETALLE.cfg, ()=>{
     soloLectura=true;
     try{
       const st=DETALLE.S, mg=st.margen/100, ped=pedido();
@@ -1485,6 +1511,9 @@ function vistaDetalle(){
               <span class="eyebrow">Cotización ${esc(h.Title||'')}</span>
               <h2 style="font-size:24px">${esc(h.Cliente||'—')}</h2>
               <div class="sub">${esc((h.Fecha||'').slice(0,10))} · guardada por ${esc(h.Usuario||'—')}</div>
+              <div class="sub" style="margin-top:4px">${DETALLE.cfg
+                ?`Calculada con los costos vigentes al ${esc((h.Fecha||'').slice(0,10))}.`
+                :`Es anterior al guardado de costos, así que está recalculada con los de hoy.`}</div>
             </div>
             <div style="text-align:right;flex:none">
               <div style="font-family:var(--display);font-size:27px">${money(venta)}</div>
@@ -1513,19 +1542,25 @@ function vistaDetalle(){
           <div class="msg" id="msgTxt">${esc(mensaje(ped))}</div>
           <div class="row" style="margin-top:12px"><button class="ghost" id="btnCopiarDet">Copiar texto</button></div>
         </div>
+        ${cambiaron?`<div class="flag warn">
+          <b>Los costos cambiaron desde que se hizo.</b> Arriba ves los precios con los que se la mandaste al cliente,
+          que no se tocan. Si querés rehacerla con los de hoy, usá el botón de abajo: se guarda como una cotización
+          nueva y esta queda igual en el historial.</div>`:''}
         <div class="nav">
           <button class="back" id="btnVolverDet">← Volver al historial</button>
-          <button class="primary" id="btnRepetir">Repetir esta cotización</button>
+          <button class="primary" id="btnRepetir">Recotizar con los costos de hoy</button>
         </div>
       </div>`;
     } finally { soloLectura=false; }
-  });
+  }));
 }
 function bindDetalle(){
   $('btnVolverDet').onclick=()=>{vista='historial';render()};
   $('btnRepetir').onclick=()=>{
-    S=Object.assign({}, DETALLE.S, {guardada:false, nro:nuevoNro(), vehOk:false, vehEdit:false, sel:0});
-    vista='flujo'; paso=3; render(); aviso('Cargada. Revisá los datos y cotizá de nuevo.');
+    S=Object.assign({}, DETALLE.S, {guardada:false, nro:nuevoNro(), vehOk:false, vehEdit:false, sel:0,
+                                    rowId:null, guardaEstado:null, guardaMsg:''});
+    vista='flujo'; paso=3; render();
+    aviso('Rehecha con los costos de hoy. La anterior queda intacta en el historial.');
   };
   const c=$('btnCopiarDet'); if(c) c.onclick=async()=>{
     try{ await navigator.clipboard.writeText($('msgTxt').textContent); c.textContent='Copiado ✓';
