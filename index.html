@@ -17,6 +17,7 @@
   --accent:#B4522A; --accent-soft:#F6E4DA;
   --ok:#2F6B57; --ok-soft:#E2F0E9;
   --warn:#8A6210; --warn-soft:#FAEFD8;
+  --no:#9A3B2E; --no-soft:#F6E3DF;
   --display:'Space Grotesk',system-ui,sans-serif;
   --body:'Inter',system-ui,sans-serif;
   --r:10px;
@@ -28,6 +29,7 @@
   --accent:#E08153; --accent-soft:#3A2419;
   --ok:#6FC0A2; --ok-soft:#17291F;
   --warn:#D9A648; --warn-soft:#2E2412;
+  --no:#E08B7A; --no-soft:#301915;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
@@ -37,6 +39,7 @@
   --accent:#E08153; --accent-soft:#3A2419;
   --ok:#6FC0A2; --ok-soft:#17291F;
   --warn:#D9A648; --warn-soft:#2E2412;
+  --no:#E08B7A; --no-soft:#301915;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -152,6 +155,23 @@ details summary{cursor:pointer;font-size:13px;color:var(--soft);padding:4px 0}
   .hoja{border:none;border-radius:0;padding:0}
   @page{margin:16mm}
 }
+.est{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:500;
+  letter-spacing:.2px;white-space:nowrap;border:1px solid transparent}
+.est.sin_enviar{background:var(--sunk);color:var(--soft)}
+.est.enviada{background:var(--warn-soft);color:var(--warn)}
+.est.aceptada{background:var(--ok-soft);color:var(--ok)}
+.est.rechazada{background:var(--no-soft);color:var(--no)}
+.filtros{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
+.filtros button{padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  color:var(--soft);font-family:var(--body);font-size:12.5px;cursor:pointer}
+.filtros button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.hrow .abrir{display:block;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;
+  color:inherit;font:inherit;cursor:pointer}
+.hrow .der{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.marcar{display:flex;gap:5px}
+.marcar button{padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  color:var(--soft);font-family:var(--body);font-size:11.5px;cursor:pointer}
+.marcar button:hover{border-color:var(--accent);color:var(--accent)}
 .inicio{max-width:560px;margin:34px auto 0;text-align:center}
 .inicio .marca{font-family:var(--display);font-size:13px;letter-spacing:3.4px;
   text-transform:uppercase;color:var(--accent);margin-bottom:10px}
@@ -181,7 +201,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--soft);padding:4px 0}
 
 <div class="wrap">
   <header class="noprint">
-    <div class="brand"><b>EG</b><span>Cotizador de cajas</span><small class="ver">v33 · 23-12</small></div>
+    <div class="brand"><b>EG</b><span>Cotizador de cajas</span><small class="ver">v35 · 23-12</small></div>
     <div class="row">
       <span class="who" id="who"></span>
       <button class="ghost" id="btnHist">Historial</button>
@@ -446,7 +466,7 @@ function nueva(){
   S={cliente:'',wa:'',mail:'',clienteId:null,entrega:'retira',dir:'',zona:'GBA',km:'',kmGP:'',horas:2,
      cajas:[cajaNueva()], sel:0, margen:60,
      vehManual:null, vehOk:false, vehEdit:false, nro:nuevoNro(), fecha:new Date().toISOString(),
-     guardada:false, rowId:null, guardaEstado:null, guardaMsg:''};
+     estado:'sin_enviar', guardada:false, rowId:null, guardaEstado:null, guardaMsg:''};
   paso=0; vista='flujo'; render();
 }
 /* La caja que se está editando, mezclada con la cabecera: calcular() lee de S */
@@ -1138,6 +1158,38 @@ const ICO={
   volver:`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"
     stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5h10l3 3v12h-13Z"/><path d="M8.5 11.5h7M8.5 15h4.5"/></svg>`
 };
+const ESTADOS={sin_enviar:'Sin enviar', enviada:'Enviada', aceptada:'Aceptada', rechazada:'Rechazada'};
+let filtroEst='todas';
+function datosDe(h){ try{ return JSON.parse(h.Datos||'{}'); }catch(e){ return {}; } }
+function estadoDe(h){ const e=datosDe(h).estado; return ESTADOS[e]?e:'sin_enviar'; }
+function diasDesde(iso){ const d=new Date(iso); return isNaN(d)?0:Math.floor((Date.now()-d.getTime())/864e5); }
+async function setEstado(h,est){
+  const d=datosDe(h); d.estado=est;
+  const payload=JSON.stringify(d); const antes=h.Datos; h.Datos=payload;
+  if(DETALLE&&DETALLE.row===h) DETALLE.S.estado=est;
+  if(S.rowId&&S.rowId===h._id) S.estado=est;
+  try{ await Datos.actualizar('cotizaciones',h._id,{Datos:payload}); aviso(`Marcada como ${ESTADOS[est].toLowerCase()}.`); }
+  catch(e){ h.Datos=antes; aviso('No se pudo guardar el estado: '+(e.message||e)); }
+  render();
+}
+/* Para buscar por medida: 400x270x125, 400 × 270 × 125 y 400X270X125 valen igual */
+function normMed(t){ return String(t||'').toLowerCase()
+  .replace(/[×xX*·,\-\/]/g,' ').replace(/\s+/g,' ').trim(); }
+/* Cada término tiene que estar. Un trío de números (400x270x125) cuenta como uno solo,
+   así que "liner 110 400x270x125" y "400x270x125 liner 110" dan lo mismo. */
+function terminos(q){
+  const n=normMed(q); if(!n) return [];
+  const t=[];
+  const resto=n.replace(/\d+ \d+ \d+/g, m=>{ t.push(m); return ' '; });
+  resto.split(' ').forEach(w=>{ if(w) t.push(w); });
+  return t;
+}
+function textoBuscable(h){
+  const d=datosDe(h);
+  const cajas=(d.lineas||[]).map(x=>x.r).join(' ')
+    +' '+(d.cajas||[]).map(c=>`${c.nombre||''} ${c.L} ${c.A} ${c.H} ${c.material||''}`).join(' ');
+  return normMed(`${h.Cliente||''} ${h.Medidas||''} ${h.Material||''} ${cajas}`);
+}
 function hayBorrador(){ return S.cliente.trim()||cajasListas().length; }
 function vistaInicio(){
   const n=HISTORIAL.length;
@@ -1174,17 +1226,31 @@ function vistaHistorial(){
   if(!HISTORIAL.length) return `<div class="card step"><h2>Todavía no hay cotizaciones guardadas</h2>
     <p class="lede">Cuando guardes una desde el resultado, aparece acá${Datos.modo==='sharepoint'?' y la ven los demás':''}.</p>
     <div class="nav"><button class="back" id="btnVolverHist">← Volver al inicio</button><span></span></div></div>`;
+  const cuenta=e=>HISTORIAL.filter(h=>estadoDe(h)===e).length;
+  const tab=(k,t,n)=>`<button data-fe="${k}" class="${filtroEst===k?'on':''}">${t}${n!==undefined?` · ${n}`:''}</button>`;
   return `<div class="res">
-    <div class="card"><span class="eyebrow">Historial · ${HISTORIAL.length} cotizacion${HISTORIAL.length>1?'es':''}</span>
-      <input id="f_bh" placeholder="Buscar por cliente o medida" style="margin-bottom:12px">
+    <div class="card"><span class="eyebrow">Buscador · ${HISTORIAL.length} cotizacion${HISTORIAL.length>1?'es':''}</span>
+      <input id="f_bh" placeholder="Buscar por cliente, medida o material — ej. 400x270x125" style="margin-bottom:12px">
+      <div class="filtros">
+        ${tab('todas','Todas',HISTORIAL.length)}
+        ${tab('sin_enviar','Sin enviar',cuenta('sin_enviar'))}
+        ${tab('enviada','Enviadas',cuenta('enviada'))}
+        ${tab('aceptada','Aceptadas',cuenta('aceptada'))}
+        ${tab('rechazada','Rechazadas',cuenta('rechazada'))}
+      </div>
       <div class="hist" id="histLista"></div>
     </div>
     <div class="nav"><button class="back" id="btnVolverHist">← Volver al inicio</button><span></span></div>
   </div>`;
 }
 function pintarHistorial(){
-  const q=($('f_bh')?.value||'').toLowerCase().trim();
-  const l=HISTORIAL.filter(h=>!q||((h.Cliente||'')+' '+(h.Medidas||'')+' '+(h.Material||'')).toLowerCase().includes(q));
+  const q=($('f_bh')?.value||'').trim(), ts=terminos(q);
+  const l=HISTORIAL.filter(h=>{
+    if(filtroEst!=='todas'&&estadoDe(h)!==filtroEst) return false;
+    if(!ts.length) return true;
+    const hay=textoBuscable(h);
+    return ts.every(t=>hay.includes(t));
+  });
   $('histLista').innerHTML=l.slice(0,80).map((h,i)=>{
     /* Con varias cajas el precio por unidad sería un promedio sin sentido: mostramos el total. */
     const varias=/^\d+\s+cajas$/.test(h.Medidas||'');
@@ -1193,10 +1259,22 @@ function pintarHistorial(){
       ? `<small style="margin-top:4px;line-height:1.55">${lineas.map(x=>
           `${esc(x.r)} · ${Number(x.q).toLocaleString('es-AR')} u. · <b style="font-weight:500">${money(x.u)}</b> c/u`).join('<br>')}</small>`
       : '';
-    return `<button class="hrow" data-h="${i}">
-      <span><b>${esc(h.Cliente||'—')}<span class="fecha">${fechaDe(h.Fecha)}</span></b><small>${esc(h.Medidas||'')} · ${esc(h.Material||'')} · ${Number(h.Cantidad||0).toLocaleString('es-AR')} u.</small>${detalle}</span>
-      <span style="text-align:right;white-space:nowrap"><b>${money(h.Total||0)}</b><small>${varias?'total del pedido':money(h.PrecioUnitario||0)+' c/u'} · ${esc(h.Usuario||'')}</small></span>
-    </button>`;}).join('')||`<div class="sub">Sin resultados.</div>`;
+    const est=estadoDe(h), dias=diasDesde(h.Fecha);
+    const mudo = est==='enviada'&&dias>=7 ? ` <span class="sub" style="font-size:11.5px">sin respuesta hace ${dias} días</span>` : '';
+    const marcar = est==='aceptada'||est==='rechazada'
+      ? `<div class="marcar"><button data-e="sin_enviar" data-i="${i}">Deshacer</button></div>`
+      : `<div class="marcar">
+          ${est==='sin_enviar'?`<button data-e="enviada" data-i="${i}">Enviada</button>`:''}
+          <button data-e="aceptada" data-i="${i}">Aceptada</button>
+          <button data-e="rechazada" data-i="${i}">Rechazada</button></div>`;
+    return `<div class="hrow" >
+      <button class="abrir" data-h="${i}"><b>${esc(h.Cliente||'—')}<span class="fecha">${fechaDe(h.Fecha)}</span>
+        <span class="est ${est}">${ESTADOS[est]}</span>${mudo}</b><small>${esc(h.Medidas||'')} · ${esc(h.Material||'')} · ${Number(h.Cantidad||0).toLocaleString('es-AR')} u.</small>${detalle}</button>
+      <span class="der"><b>${money(h.Total||0)}</b><small>${varias?'total del pedido':money(h.PrecioUnitario||0)+' c/u'} · ${esc(h.Usuario||'')}</small>${marcar}</span>
+    </div>`;}).join('')||`<div class="sub">Sin resultados${q?' para esa búsqueda':''}${filtroEst!=='todas'?' en este filtro':''}.</div>`;
+  $('histLista').querySelectorAll('[data-e]').forEach(b=>b.onclick=ev=>{
+    ev.stopPropagation(); setEstado(l[+b.dataset.i], b.dataset.e);
+  });
   $('histLista').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
     const h=l[+b.dataset.h];
     let d=null;
@@ -1393,12 +1471,16 @@ function bind(){
     catch(e){ const rg=document.createRange(); rg.selectNodeContents($('msgTxt'));
       const sl=getSelection(); sl.removeAllRanges(); sl.addRange(rg); aviso('Seleccionado: copialo con Ctrl+C'); }
   };
+  const marcarEnviada=()=>{ if(S.estado!=='enviada'&&S.estado!=='aceptada'&&S.estado!=='rechazada'){
+    S.estado='enviada'; guardarAuto(); } };
   const bw=$('btnWa'); if(bw&&!bw.disabled) bw.onclick=()=>{
     const tel=String(S.wa).replace(/\D/g,'');
     const full=tel.startsWith('54')?tel:'54'+(tel.startsWith('9')?tel:'9'+tel);
+    marcarEnviada();
     abrir(`https://wa.me/${full}?text=${encodeURIComponent($('msgTxt').textContent)}`);
   };
   const bm=$('btnMail'); if(bm&&!bm.disabled) bm.onclick=()=>{
+    marcarEnviada();
     abrir(`mailto:${encodeURIComponent(S.mail)}?subject=${encodeURIComponent('Cotización '+S.nro+' · EG Corrugados')}&body=${encodeURIComponent($('msgTxt').textContent)}`);
   };
   const bg=$('btnGuardar'); if(bg){ bg.onclick=()=>guardarAuto(true); pintarEstadoGuardado(); }
@@ -1442,7 +1524,8 @@ function bindConsultas(){
   $('app').querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{paso=2;render()});
 }
 function bindHistorial(){
-  $('btnVolverHist').onclick=()=>{vista='flujo';render()};
+  $('btnVolverHist').onclick=()=>{vista='inicio';render()};
+  document.querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>{ filtroEst=b.dataset.fe; render(); });
   if($('f_bh')){ $('f_bh').oninput=()=>pintarHistorial(); pintarHistorial(); }
 }
 function bindHoja(){
@@ -1468,7 +1551,7 @@ function bindParams(){
     try{ await navigator.clipboard.writeText(t); cc.textContent='Copiada ✓'; setTimeout(()=>cc.textContent='Copiar la actual',1800); }
     catch(e){ $('f_cfg').value=t; aviso('Te la dejé en el cuadro: copiala con Ctrl+C'); }
   };
-  $('btnVolverParam').onclick=()=>{vista='flujo';render()};
+  $('btnVolverParam').onclick=()=>{vista='inicio';render()};
   const b=$('btnGuardarParam'); if(b) b.onclick=async()=>{
     b.disabled=true; b.textContent='Guardando…';
     try{ await Datos.guardarConfig(); aviso('Parámetros guardados para todos.'); }
@@ -1507,7 +1590,7 @@ function filaCot(){
       /* resumen para mostrar en el historial sin recalcular con precios de hoy */
       lineas: ped.items.map(x=>({r:rotulo(x.c,S.cajas.indexOf(x.c)).titulo, q:x.q,
                                  u:Math.round(x.costoUnit*(1+mg))})),
-      cfg: configActual(), fecha:S.fecha})
+      cfg: configActual(), fecha:S.fecha, estado:S.estado||'sin_enviar'})
   };
 }
 function textoGuardado(){
@@ -1587,7 +1670,9 @@ function vistaDetalle(){
             <div style="min-width:0">
               <span class="eyebrow">Cotización ${esc(h.Title||'')}</span>
               <h2 style="font-size:24px">${esc(h.Cliente||'—')}</h2>
-              <div class="sub"><b style="font-weight:500;color:var(--fg,#17150F)">${fechaDe(h.Fecha)}</b> · guardada por ${esc(h.Usuario||'—')}</div>
+              <div class="sub"><b style="font-weight:500;color:var(--ink)">${fechaDe(h.Fecha)}</b> · guardada por ${esc(h.Usuario||'—')}</div>
+              <div style="margin-top:8px"><span class="est ${estadoDe(h)}">${ESTADOS[estadoDe(h)]}</span>${
+                estadoDe(h)==='enviada'&&diasDesde(h.Fecha)>=7?` <span class="sub" style="font-size:12px">sin respuesta hace ${diasDesde(h.Fecha)} días</span>`:''}</div>
               <div class="sub" style="margin-top:4px">${DETALLE.cfg
                 ?`Calculada con los costos vigentes al ${esc((h.Fecha||'').slice(0,10))}.`
                 :`Es anterior al guardado de costos, así que está recalculada con los de hoy.`}</div>
@@ -1623,8 +1708,15 @@ function vistaDetalle(){
           <b>Los costos cambiaron desde que se hizo.</b> Arriba ves los precios con los que se la mandaste al cliente,
           que no se tocan. Si querés rehacerla con los de hoy, usá el botón de abajo: se guarda como una cotización
           nueva y esta queda igual en el historial.</div>`:''}
+        <div class="card">
+          <span class="eyebrow">¿En qué quedó?</span>
+          <div class="row" style="margin-top:10px">
+            ${Object.entries(ESTADOS).map(([k,t])=>`<button class="${estadoDe(h)===k?'primary':'ghost'}"
+              data-est="${k}">${t}</button>`).join('')}
+          </div>
+        </div>
         <div class="nav">
-          <button class="back" id="btnVolverDet">← Volver al historial</button>
+          <button class="back" id="btnVolverDet">← Volver al buscador</button>
           <button class="primary" id="btnRepetir">Recotizar con los costos de hoy</button>
         </div>
       </div>`;
@@ -1633,6 +1725,7 @@ function vistaDetalle(){
 }
 function bindDetalle(){
   $('btnVolverDet').onclick=()=>{vista='historial';render()};
+  document.querySelectorAll('[data-est]').forEach(b=>b.onclick=()=>setEstado(DETALLE.row,b.dataset.est));
   $('btnRepetir').onclick=()=>{
     S=Object.assign({}, DETALLE.S, {guardada:false, nro:nuevoNro(), fecha:new Date().toISOString(),
                                     vehOk:false, vehEdit:false, sel:0,
