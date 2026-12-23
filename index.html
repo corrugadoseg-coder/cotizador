@@ -385,6 +385,12 @@ function cajaLista(c){ return num(c.L)&&num(c.A)&&num(c.H)&&cantsDe(c).length>0;
 function cajasListas(){ return S.cajas.filter(cajaLista); }
 function cajasListasDe(st){ try{ return st.cajas.some(c=>num(c.L)); }catch(e){ return false; } }
 function nombreCaja(c,i){ return c.nombre.trim()||`${num(c.L)?`${num(c.L)} × ${num(c.A)} × ${num(c.H)}`:'Caja '+(i+1)}`; }
+/* Título y detalle sin repetir la medida cuando la caja no tiene nombre propio */
+function rotulo(c,i){
+  const nom=(c.nombre||'').trim();
+  const med=num(c.L)?`${num(c.L)} × ${num(c.A)} × ${num(c.H)} mm`:'sin medidas';
+  return {titulo: nom||med, detalle: nom?med:'', med};
+}
 /* Costo de producción de una caja, sin flete */
 function calcCaja(c,q){ return conEstado(estadoCaja(c,true), ()=>calcular(q)); }
 /* El pedido entero: una cantidad elegida por caja, un solo flete */
@@ -649,11 +655,12 @@ function pasoCajas(){
   const filas=S.cajas.map((c,i)=>{
     const ok=cajaLista(c), qs=cantsDe(c);
     const g=num(c.L)?conEstado(estadoCaja(c,true),()=>geometria()):null;
-    return `<div class="hrow" style="cursor:default;align-items:center">
+    const falta = !num(c.L)||!num(c.A)||!num(c.H) ? 'faltan las medidas' : (!qs.length?'falta la cantidad':'');
+    return `<div class="hrow" style="cursor:default;align-items:center${falta?';border-color:var(--warn);background:var(--warn-soft)':''}">
       <span style="min-width:0;flex:1">
-        <b>${esc(nombreCaja(c,i))}</b>
+        <b>${esc(rotulo(c,i).titulo)}</b>
         <small>${ok?`${esc(c.material)} · ${c.impresion?(c.impresion===P.imp2?'2 colores':'1 color'):'sin impresión'} · ${qs.map(q=>q.toLocaleString('es-AR')).join(' / ')} u.`
-                 :(g?`${g.planchaL} × ${g.planchaA} mm · falta la cantidad`:'sin completar')}</small>
+                 :`<b style="color:var(--warn)">${falta}</b> · no entra en la cotización`}</small>
       </span>
       <button class="ghost" data-editar="${i}">Editar</button>
       ${S.cajas.length>1?`<button class="ghost" data-borrar="${i}" aria-label="Quitar">✕</button>`:''}
@@ -668,7 +675,7 @@ function pasoCajas(){
     </div>
     <div class="nav">
       <button class="back" data-prev>← Atrás</button>
-      <button class="primary" data-next ${listas?'':'disabled style="opacity:.45"'}>Cotizar${listas>1?` las ${listas}`:''}</button>
+      <button class="primary" data-next ${listas?'':'disabled style="opacity:.45"'}>Cotizar${listas>1?` las ${listas}`:''}${listas&&listas<S.cajas.length?' (hay una sin completar)':''}</button>
     </div>
   </div>`;
 }
@@ -822,6 +829,7 @@ function pasoResultado(){
   </div>`;
 
   const ped=pedido();
+  const afuera=S.cajas.filter(c=>!cajaLista(c)&&(num(c.L)||c.nombre.trim()));
   if(!ped.items.length) return `<div class="card step"><h2>Falta completar alguna caja</h2>
     <div class="nav"><button class="back" data-prev>← Atrás</button><span></span></div></div>`;
 
@@ -843,6 +851,9 @@ function pasoResultado(){
       ${ped.sinPallet.map(x=>esc(nombreCaja(x.c,S.cajas.indexOf(x.c)))).join(', ')}
       ${ped.sinPallet.length>1?'tienen':'tiene'} la plancha plegada más grande que el pallet, así que la app no puede contar los pallets.
       Editá ${ped.sinPallet.length>1?'esas cajas':'esa caja'} y poné a mano cuántas entran por piso.</div>`);
+  if(afuera.length) avisos.push(`<div class="flag warn"><b>Quedaron afuera ${afuera.length===1?'1 caja':afuera.length+' cajas'}:</b>
+    ${afuera.map((c,k)=>esc(rotulo(c,S.cajas.indexOf(c)).titulo)).join(', ')}.
+    ${afuera.length===1?'Le falta':'Les falta'} la medida o la cantidad. Volvé atrás y complet${afuera.length===1?'ala':'alas'}.</div>`);
   const brutoTotal=ped.total*mg;
   if(brutoTotal<P.pisoMargen) avisos.push(`<div class="flag warn">El margen bruto del pedido es ${money(brutoTotal)}, por debajo del piso de ${money(P.pisoMargen)}.</div>`);
 
@@ -856,8 +867,8 @@ function pasoResultado(){
     }).join('');
     return `<div class="card">
       <div class="row" style="justify-content:space-between;align-items:baseline;gap:12px">
-        <h3 style="font-size:19px">${esc(nombreCaja(x.c,idx))}</h3>
-        <span class="sub">${g.L} × ${g.A} × ${g.H} mm · ${esc(x.c.material)} · ${x.c.impresion?(x.c.impresion===P.imp2?'2 colores':'1 color'):'sin impresión'}</span>
+<h3 style="font-size:19px">${esc(rotulo(x.c,idx).titulo)}</h3>
+        <span class="sub">${rotulo(x.c,idx).detalle?rotulo(x.c,idx).detalle+' · ':''}${esc(x.c.material)} · ${x.c.impresion?(x.c.impresion===P.imp2?'2 colores':'1 color'):'sin impresión'}</span>
       </div>
       <div class="sub" style="margin:6px 0 12px">Plancha ${g.planchaL} × ${g.planchaA} mm · ${g.m2.toFixed(4)} m² · ${g.mayor?'mayor, dos medias cajas':'menor'}
         · ${isFinite(x.r.pallets)?`${x.r.pallets} pallet${x.r.pallets===1?'':'s'} con ${x.q.toLocaleString('es-AR')} u.`:'<b style="color:var(--warn)">no entra en el pallet</b>'}</div>
@@ -883,8 +894,8 @@ function pasoResultado(){
       <table><tbody>
         ${ped.items.map(x=>`<tr><td>${esc(nombreCaja(x.c,S.cajas.indexOf(x.c)))} · ${x.q.toLocaleString('es-AR')} u.</td>
           <td>${money(x.costoUnit*(1+mg)*x.q)}</td></tr>`).join('')}
-        <tr><td>Flete · ${ped.fleteDet}${S.entrega==='entrega'&&!S.vehOk?` <b style="color:var(--warn);font-weight:400">· a confirmar</b>`:''}</td>
-          <td>${ped.flete?money(ped.flete):'—'}</td></tr>
+        ${ped.flete?`<tr><td class="sub">Flete · ${ped.fleteDet}${S.entrega==='entrega'&&!S.vehOk?` <b style="color:var(--warn);font-weight:400">· a confirmar</b>`:''}
+          <br>ya repartido entre las cajas de arriba</td><td class="sub">${money(ped.flete)}</td></tr>`:''}
         <tr class="tot"><td>Venta total al ${S.margen}%</td><td>${money(ped.total*(1+mg))}</td></tr>
         <tr class="tot"><td>Margen bruto</td><td>${money(brutoTotal)}</td></tr>
       </tbody></table>
@@ -980,7 +991,8 @@ function mensaje(ped){
   const mg=S.margen/100;
   const bloques=ped.items.map(x=>{
     const idx=S.cajas.indexOf(x.c), qs=cantsDe(x.c), g=x.r.g;
-    const cab=`${nombreCaja(x.c,idx)} · ${g.L} × ${g.A} × ${g.H} mm · aletas ${x.c.aleta==='enteras'?'superpuestas':'simples'} · ${x.c.material}`
+    const rt=rotulo(x.c,idx);
+    const cab=`${rt.detalle?rt.titulo+' · ':''}${rt.med} · aletas ${x.c.aleta==='enteras'?'superpuestas':'simples'} · ${x.c.material}`
       +(x.c.impresion?` · impresión a ${x.c.impresion===P.imp2?'dos colores':'un color'}`:'');
     const lineas=qs.map((q,k)=>{
       const pu=precioOpcion(idx,k).unit*(1+mg);
@@ -1006,7 +1018,7 @@ function vistaHoja(){
   const bloques=ped.items.map(x=>{
     const idx=S.cajas.indexOf(x.c), qs=cantsDe(x.c), g=x.r.g;
     return `<div style="margin-bottom:22px">
-      <div style="font-family:var(--display);font-size:17px;margin-bottom:2px">${esc(nombreCaja(x.c,idx))}</div>
+      <div style="font-family:var(--display);font-size:17px;margin-bottom:2px">${esc(rotulo(x.c,idx).titulo)}</div>
       <div style="font-size:12.5px;color:#6E675B;margin-bottom:8px">${g.L} × ${g.A} × ${g.H} mm interior ·
         aletas ${x.c.aleta==='enteras'?'superpuestas':'simples'} · ${esc(x.c.material)} ·
         ${x.c.impresion?(x.c.impresion===P.imp2?'impresión a dos colores':'impresión a un color'):'sin impresión'}</div>
