@@ -152,11 +152,13 @@ details summary{cursor:pointer;font-size:13px;color:var(--soft);padding:4px 0}
   .hoja{border:none;border-radius:0;padding:0}
   @page{margin:16mm}
 }
+.brand .ver{font-family:var(--mono,ui-monospace,monospace);font-size:11px;color:var(--sub,#6E675B);
+  opacity:.7;margin-left:8px;letter-spacing:.3px;white-space:nowrap}
 </style>
 
 <div class="wrap">
   <header class="noprint">
-    <div class="brand"><b>EG</b><span>Cotizador de cajas</span></div>
+    <div class="brand"><b>EG</b><span>Cotizador de cajas</span><small class="ver">v26 · 23-12</small></div>
     <div class="row">
       <span class="who" id="who"></span>
       <button class="ghost" id="btnHist">Historial</button>
@@ -1094,10 +1096,13 @@ function vistaHistorial(){
 function pintarHistorial(){
   const q=($('f_bh')?.value||'').toLowerCase().trim();
   const l=HISTORIAL.filter(h=>!q||((h.Cliente||'')+' '+(h.Medidas||'')+' '+(h.Material||'')).toLowerCase().includes(q));
-  $('histLista').innerHTML=l.slice(0,80).map((h,i)=>`<button class="hrow" data-h="${i}">
+  $('histLista').innerHTML=l.slice(0,80).map((h,i)=>{
+    /* Con varias cajas el precio por unidad sería un promedio sin sentido: mostramos el total. */
+    const varias=/^\d+\s+cajas$/.test(h.Medidas||'');
+    return `<button class="hrow" data-h="${i}">
       <span><b>${esc(h.Cliente||'—')}</b><small>${esc(h.Medidas||'')} · ${esc(h.Material||'')} · ${Number(h.Cantidad||0).toLocaleString('es-AR')} u.</small></span>
-      <span style="text-align:right;white-space:nowrap"><b>${money(h.PrecioUnitario||0)}</b><small>${esc((h.Fecha||'').slice(0,10))} · ${esc(h.Usuario||'')}</small></span>
-    </button>`).join('')||`<div class="sub">Sin resultados.</div>`;
+      <span style="text-align:right;white-space:nowrap"><b>${varias?money(h.Total||0):money(h.PrecioUnitario||0)}</b><small>${varias?'total del pedido':'c/u'} · ${esc((h.Fecha||'').slice(0,10))} · ${esc(h.Usuario||'')}</small></span>
+    </button>`;}).join('')||`<div class="sub">Sin resultados.</div>`;
   $('histLista').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
     const h=l[+b.dataset.h];
     let d=null;
